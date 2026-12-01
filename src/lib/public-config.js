@@ -5,7 +5,7 @@ const EMPTY_CONFIG = Object.freeze({
   features: { donations: false, nsRequiresDonation: true, passwordSignup: true },
   oauth: { google: false, github: false, discord: false },
   glitchtip: { enabled: false },
-  branding: { platform_name: 'Open Domains', short_name: 'OpenDomains', logo_url: '/open-domains-icon.png', primary_color: '#2563eb', support_url: '/contact' },
+  branding: { platform_name: 'Open Domains', short_name: 'OpenDomains', logo_url: '/open-domains-icon.png', primary_color: '#2563eb', support_url: '/contact', discord_url: 'https://discord.gg/rRjgTNxhx9' },
 });
 
 let cachedConfig = null;

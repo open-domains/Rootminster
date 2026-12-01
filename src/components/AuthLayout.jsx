@@ -4,6 +4,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CookieSettingsButton } from "@/components/SiteFooter";
+import { DiscordSupportNote } from "@/components/DiscordSupport";
 import { Component as GradientShader } from "@/components/ui/stripe-like-gradient-shader";
 
 export default function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
@@ -29,6 +30,7 @@ export default function AuthLayout({ icon: Icon, title, subtitle, footer, childr
         {footer && (
           <p className="text-center text-sm text-muted-foreground mt-6">{footer}</p>
         )}
+        <DiscordSupportNote className="mt-4" />
         <nav aria-label="Footer" className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
           <Link to="/" className="transition-colors hover:text-foreground">{t('footer.home')}</Link>
           <Link to="/privacy-policy" className="transition-colors hover:text-foreground">{t('footer.privacy')}</Link>

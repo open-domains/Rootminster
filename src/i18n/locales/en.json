@@ -961,5 +961,14 @@
       "unknown": "Incomplete",
       "info": "Review Details"
     }
+  },
+  "support": {
+    "discordTitle": "Support Is on Discord",
+    "discordBody": "All support is provided in our Discord server. Join to get help from the team and community with requests, DNS records or your account.",
+    "joinDiscord": "Join Our Discord",
+    "joinDiscordShort": "Get help on Discord",
+    "needHelp": "Need help?",
+    "opensInNewTab": "(opens in a new tab)",
+    "navLabel": "Discord Support"
   }
 }

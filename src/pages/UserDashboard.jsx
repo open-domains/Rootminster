@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { format, formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { DiscordSupportCallout } from '@/components/DiscordSupport';
 
 // ─── Mini Metric ────────────────────────────────────────────────────────────
 function recordNamespace(record) {
@@ -339,6 +340,8 @@ export default function UserDashboard() {
           </div>
         ))}
       </div>
+
+      <DiscordSupportCallout />
 
       {/* ─── Primary workspace ─────────────────────────────── */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">

@@ -2,11 +2,12 @@ import { PublicFooter, PublicNav } from '@/components/PublicPageLayout';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { DiscordSupportCallout } from '@/components/DiscordSupport';
 
 
 
 const faqs = [
+  { q: 'How do I get support?', a: 'Support is provided in our Discord server. Join it to ask questions about requests, DNS records or your account, and to get help from the team and the community. Use the Discord Support link at the top or bottom of any page.' },
   { q: 'Is Open Domains really free?', a: 'Yes. Open Domains is completely free to use. We do not charge for subdomain registration, DNS management, or reviews. Our platform is funded through advertising and is provided as a public good for developers and students.' },
   { q: 'Who can use Open Domains?', a: 'Anyone can use Open Domains for legitimate, non-commercial projects. We welcome developers, students, researchers, hobbyists, and open-source maintainers. Subdomains are intended for genuine projects — not spam, phishing, or any activity that violates our Terms of Service.' },
   { q: 'How long does approval take?', a: 'Most requests are reviewed within 1–2 business days. Complex or unusual requests may take slightly longer. Our team reviews every request manually to ensure quality and safety.' },
@@ -49,11 +50,8 @@ export default function FAQ() {
         <div className="space-y-3">
           {faqs.map(f => <FAQItem key={f.q} {...f} />)}
         </div>
-        <div className="mt-12 bg-slate-800/50 border border-slate-700/50 rounded-xl p-6 text-center">
-          <p className="text-white font-semibold mb-2">Still have questions?</p>
-          <p className="text-slate-400 text-sm mb-4">Our team is happy to help. Reach out through the contact page.</p>
-          <Link to="/contact"><Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white">Contact Us</Button></Link>
-        </div>
+        <DiscordSupportCallout tone="slate" className="mt-12" title="Still Have Questions?" />
+        <p className="mt-4 text-center text-xs text-slate-400">For private matters you can also use the <Link to="/contact" className="text-indigo-400 hover:underline">contact form</Link>.</p>
       </div>
       <PublicFooter />
     </div>

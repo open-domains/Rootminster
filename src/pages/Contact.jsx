@@ -1,7 +1,8 @@
 import { PublicFooter, PublicNav } from '@/components/PublicPageLayout';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, MessageCircle, Shield } from 'lucide-react';
+import { Mail, Shield } from 'lucide-react';
+import { DiscordSupportCallout } from '@/components/DiscordSupport';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -39,13 +40,14 @@ export default function Contact() {
         <div className="grid md:grid-cols-2 gap-16 items-start">
           <div>
             <h1 className="text-4xl font-bold text-white mb-4">Get in Touch</h1>
-            <p className="text-slate-400 leading-relaxed mb-8">Have a question, feedback, or an issue with your subdomain? We're here to help. Use the form or contact us directly.</p>
+            <p className="text-slate-400 leading-relaxed mb-6">Have a question or an issue with your subdomain? Support is provided on Discord, where the team and community can help quickly.</p>
+
+            <DiscordSupportCallout tone="slate" className="mb-5" />
 
             <div className="space-y-5">
               {[
-                { icon: Mail, title: 'General Support', desc: 'Questions about your account, requests, or DNS records.', email: 'hello@open-domains.net' },
+                { icon: Mail, title: 'Email', desc: 'For private matters you would rather not raise on Discord. Replies can take 1–2 business days.', email: 'hello@open-domains.net' },
                 { icon: Shield, title: 'Abuse Reports', desc: 'Report a subdomain being used for phishing or spam.', link: '/report-abuse' },
-                { icon: MessageCircle, title: 'Dashboard Support', desc: 'Already have an account? Use the conversation thread inside your request for faster responses.' },
               ].map(c => (
                 <div key={c.title} className="flex gap-4 p-4 bg-slate-800/40 border border-slate-700/50 rounded-xl">
                   <div className="w-9 h-9 rounded-xl bg-indigo-600/10 flex items-center justify-center shrink-0">

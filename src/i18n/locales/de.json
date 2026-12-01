@@ -671,5 +671,14 @@
     "revokeKeysBtn": "Schlüssel widerrufen",
     "confirm": "Bestätigen",
     "empty": "Keine Benutzer gefunden."
+  },
+  "support": {
+    "discordTitle": "Support gibt es auf Discord",
+    "discordBody": "Der gesamte Support läuft über unseren Discord-Server. Tritt bei, um Hilfe vom Team und der Community zu Anfragen, DNS-Einträgen oder deinem Konto zu bekommen.",
+    "joinDiscord": "Discord beitreten",
+    "joinDiscordShort": "Hilfe auf Discord",
+    "needHelp": "Brauchst du Hilfe?",
+    "opensInNewTab": "(öffnet in einem neuen Tab)",
+    "navLabel": "Discord-Support"
   }
 }
