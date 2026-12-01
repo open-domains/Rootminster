@@ -10,6 +10,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import PasskeyManager from '@/components/PasskeyManager';
 import SiteFooter from '@/components/SiteFooter';
+import { DiscordSupportLink, DiscordSupportNote } from '@/components/DiscordSupport';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { usePublicConfig } from '@/lib/public-config';
@@ -135,6 +136,15 @@ function ProductSidebar({ user, mobile, onClose }) {
         )}
       </div>
 
+      <div className="border-t border-sidebar-border p-3">
+        <DiscordSupportLink
+          showIcon
+          onClick={onClose}
+          className="flex h-9 items-center gap-3 rounded-md bg-[#5865F2]/10 px-3 text-[13px] font-medium text-[#4752C4] transition-colors hover:bg-[#5865F2]/15 dark:text-[#A5ADFF] [&>svg]:h-4 [&>svg]:w-4"
+        >
+          <span className="truncate">Discord Support</span>
+        </DiscordSupportLink>
+      </div>
     </aside>
   );
 }
@@ -235,7 +245,8 @@ export default function Layout() {
 
   if (user?.status === 'disabled') return (
     <div className="fixed inset-0 flex flex-col items-center justify-center bg-background px-6 text-center">
-      <Ban size={32} className="mb-5 text-destructive" /><h1 className="text-xl font-semibold">Account Disabled</h1><p className="mt-2 max-w-md text-sm text-muted-foreground">Your account has been disabled. Contact support if you think this is a mistake.</p>
+      <Ban size={32} className="mb-5 text-destructive" /><h1 className="text-xl font-semibold">Account Disabled</h1><p className="mt-2 max-w-md text-sm text-muted-foreground">Your account has been disabled. Ask for help in our Discord server if you think this is a mistake.</p>
+      <DiscordSupportNote className="mt-4" />
       <button onClick={() => rootminster.auth.logout()} className="mt-6 text-sm text-muted-foreground underline">Sign Out</button>
     </div>
   );
@@ -243,6 +254,7 @@ export default function Layout() {
   if (maintenanceMode && !isAdmin) return (
     <div className="fixed inset-0 flex flex-col items-center justify-center bg-background px-6 text-center">
       <Wrench size={30} className="mb-5 text-primary" /><h1 className="text-xl font-semibold">Maintenance</h1><p className="mt-2 max-w-md text-sm text-muted-foreground">{maintenanceMessage || 'OpenDomains is temporarily unavailable while maintenance is completed.'}</p>
+      <DiscordSupportNote className="mt-4" />
       <button onClick={() => rootminster.auth.logout()} className="mt-6 text-sm text-muted-foreground underline">Sign Out</button>
     </div>
   );

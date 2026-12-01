@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { PublicNav, PublicFooter, AdSenseBanner } from '@/components/PublicPageLayout';
+import { DiscordSupportCallout } from '@/components/DiscordSupport';
 import { GUIDE_NAV } from '@/components/GuideLayout';
 import { BookOpen, ArrowRight } from 'lucide-react';
 
@@ -57,7 +58,9 @@ export default function GuidesIndex() {
           ))}
         </div>
 
-        <div className="mt-16 bg-gradient-to-br from-indigo-600/20 to-purple-600/10 border border-indigo-500/30 rounded-2xl p-8 text-center">
+        <DiscordSupportCallout tone="slate" className="mt-16" title="Stuck on a Guide? Ask on Discord" />
+
+        <div className="mt-6 bg-gradient-to-br from-indigo-600/20 to-purple-600/10 border border-indigo-500/30 rounded-2xl p-8 text-center">
           <h2 className="text-2xl font-bold text-white mb-3">Ready to get your free subdomain?</h2>
           <p className="text-slate-400 mb-6">Put your new DNS knowledge to work. Request a free subdomain backed by Cloudflare.</p>
           <Link to="/dashboard">

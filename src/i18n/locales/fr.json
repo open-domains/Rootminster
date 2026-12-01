@@ -671,5 +671,14 @@
     "revokeKeysBtn": "Révoquer les clés",
     "confirm": "Confirmer",
     "empty": "Aucun utilisateur trouvé."
+  },
+  "support": {
+    "discordTitle": "Le support se fait sur Discord",
+    "discordBody": "Tout le support est assuré sur notre serveur Discord. Rejoignez-le pour obtenir l'aide de l'équipe et de la communauté sur vos demandes, vos enregistrements DNS ou votre compte.",
+    "joinDiscord": "Rejoindre notre Discord",
+    "joinDiscordShort": "Obtenir de l'aide sur Discord",
+    "needHelp": "Besoin d'aide ?",
+    "opensInNewTab": "(s'ouvre dans un nouvel onglet)",
+    "navLabel": "Support Discord"
   }
 }

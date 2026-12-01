@@ -5,6 +5,7 @@ import { ChevronDown, Download, ExternalLink, LifeBuoy, Search } from 'lucide-re
 import { rootminster } from '@/api/rootminsterClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DiscordSupportCallout } from '@/components/DiscordSupport';
 
 const statusClass = {
   open: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
@@ -164,6 +165,8 @@ export default function Tickets({ scope = 'mine' }) {
           </p>
         </div>
       </div>
+
+      {!staffView && <DiscordSupportCallout />}
 
       <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:flex-row">
         <div className="relative flex-1">

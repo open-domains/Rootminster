@@ -122,5 +122,14 @@
     "submitSuccess": "अनुरोध सफलतापूर्वक सबमिट हुआ!",
     "submitSuccessMulti": "{{count}} अनुरोध सबमिट हुए!",
     "instantApproved": "{{hostname}} स्वीकृत और लाइव है! DNS बदलावों को फैलने में कुछ मिनट लग सकते हैं।"
+  },
+  "support": {
+    "discordTitle": "सहायता Discord पर उपलब्ध है",
+    "discordBody": "सारी सहायता हमारे Discord सर्वर पर दी जाती है। अनुरोधों, DNS रिकॉर्ड या अपने खाते के बारे में टीम और समुदाय से मदद पाने के लिए जुड़ें।",
+    "joinDiscord": "हमारे Discord से जुड़ें",
+    "joinDiscordShort": "Discord पर मदद लें",
+    "needHelp": "मदद चाहिए?",
+    "opensInNewTab": "(नए टैब में खुलता है)",
+    "navLabel": "Discord सहायता"
   }
 }

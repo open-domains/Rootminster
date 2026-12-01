@@ -20,6 +20,7 @@ import { registerDiscordRoutes } from './integrations/discord.js';
 import { registerPublicApiRoutes } from './routes/public-api.js';
 import { getModuleConfig, registerModuleSettingsRoutes } from './core/module-settings.js';
 import { registerDesignRoutes } from './routes/design.js';
+import { resolvePublicBranding } from './lib/public-branding.js';
 import { contentSecurityPolicy } from './core/csp.js';
 import { captureServerException, closeServerGlitchTip, configureServerGlitchTip, registerGlitchTipRoutes } from './integrations/glitchtip.js';
 import { backupRestoreInProgress } from './lib/backup-service.js';
@@ -118,14 +119,7 @@ app.get('/api/config', async () => {
     getModuleConfig('donations'), getModuleConfig('google_oauth'), getModuleConfig('github_oauth'), getModuleConfig('discord_oauth'), getModuleConfig('discord'),
     getModuleConfig('branding'), getModuleConfig('glitchtip'), getModuleConfig('social_signup_only'),
   ]);
-  const defaultBranding = { platform_name: 'Open Domains', short_name: 'OpenDomains', logo_url: '/open-domains-icon.png', primary_color: '#2563eb', support_url: '/contact' };
-  const publicBranding = branding.enabled ? {
-    platform_name: String(branding.platform_name || defaultBranding.platform_name).slice(0, 80),
-    short_name: String(branding.short_name || defaultBranding.short_name).slice(0, 40),
-    logo_url: /^(https:\/\/|\/)/.test(branding.logo_url) ? branding.logo_url : defaultBranding.logo_url,
-    primary_color: /^#[0-9a-f]{6}$/i.test(branding.primary_color) ? branding.primary_color : defaultBranding.primary_color,
-    support_url: /^(https:\/\/|\/)/.test(branding.support_url) ? branding.support_url : defaultBranding.support_url,
-  } : defaultBranding;
+  const publicBranding = resolvePublicBranding(branding, { discordInviteUrl: config.discordInviteUrl });
   return {
     features: { donations: donations.enabled, nsRequiresDonation: donations.enabled, passwordSignup: !socialSignupOnly.enabled },
     oauth: { google: Boolean(google.enabled && google.client_id && google.client_secret), github: Boolean(github.enabled && github.client_id && github.client_secret), discord: Boolean(discordOauth.enabled && discordOauth.client_id && discordOauth.client_secret) },

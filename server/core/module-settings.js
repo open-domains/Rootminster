@@ -122,15 +122,16 @@ export const MODULE_DEFINITIONS = Object.freeze({
     env: () => ({ enabled: false, source_url: 'https://raw.githubusercontent.com/eramitgupta/disposable-email/refs/heads/main/disposable_email.json', additional_domains: '' }),
   },
   branding: {
-    name: 'Branding Manager', description: 'Customize the platform name, logo, accent color and support link.', defaultEnabled: false,
+    name: 'Branding Manager', description: 'Customize the platform name, logo, accent color, support link and Discord support invite.', defaultEnabled: false,
     fields: [
       { key: 'platform_name', label: 'Platform name', type: 'text', required: true },
       { key: 'short_name', label: 'Short name', type: 'text', required: true },
       { key: 'logo_url', label: 'Logo URL', type: 'url', required: true },
       { key: 'primary_color', label: 'Primary color (hex)', type: 'text', required: true },
       { key: 'support_url', label: 'Support URL', type: 'url' },
+      { key: 'discord_invite_url', label: 'Discord support invite URL (discord.gg or discord.com/invite)', type: 'url' },
     ],
-    env: () => ({ enabled: false, platform_name: 'Open Domains', short_name: 'OpenDomains', logo_url: '/open-domains-icon.png', primary_color: '#2563eb', support_url: '/contact' }),
+    env: () => ({ enabled: false, platform_name: 'Open Domains', short_name: 'OpenDomains', logo_url: '/open-domains-icon.png', primary_color: '#2563eb', support_url: '/contact', discord_invite_url: config.discordInviteUrl }),
   },
   cloudflare: {
     name: 'Cloudflare DNS', description: 'Cloudflare zones, DNS records and synchronisation.', defaultEnabled: true,

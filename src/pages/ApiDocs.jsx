@@ -4,6 +4,7 @@ import { Activity, ArrowLeft, BookOpen, Check, ChevronRight, Copy, ExternalLink,
 import { rootminster } from '@/api/rootminsterClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DiscordSupportCallout } from '@/components/DiscordSupport';
 
 const methodTone = {
   GET: 'border-sky-400/30 bg-sky-400/10 text-sky-300',
@@ -120,6 +121,8 @@ export default function ApiDocs() {
         <section id="rate-limits" className="scroll-mt-24 border-b border-border py-10"><h2 className="text-xl font-semibold">Rate Limits</h2><p className="mt-2 text-sm text-muted-foreground">Yes—the platform has rate limiting at both the application and API level. Authenticated limits are keyed by a hash of the API token; public limits use the client IP.</p><div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[['Global Safety Limit', '300/min per IP'], ['Public Reads', '60/min per IP'], ['Authenticated Reads', '120/min per token'], ['Authenticated Writes', '30/min per token'], ['RDAP', '30/min per IP'], ['Device-Code Creation', '10/15 min per IP']].map(([label, value]) => <div key={label} className="rounded-lg border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-sm font-semibold text-foreground">{value}</p></div>)}</div><p className="mt-4 text-xs leading-6 text-muted-foreground">Responses include <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code> and <code>X-RateLimit-Reset</code>. A limited request returns HTTP <code>429</code> and <code>Retry-After</code>.</p></section>
 
         <section id="errors" className="scroll-mt-24 border-b border-border py-10"><h2 className="text-xl font-semibold">Predictable Errors</h2><p className="mt-2 text-sm text-muted-foreground">Version 1 errors always contain a machine-readable code and a human-readable message.</p><div className="mt-5 max-w-xl"><CodeBlock onCopy={copy}>{`{\n  "error": {\n    "code": "invalid_token",\n    "message": "Provide a valid API token using Authorization: Bearer <token>"\n  }\n}`}</CodeBlock></div></section>
+
+        <DiscordSupportCallout className="mt-10" title="API Questions? Ask on Discord" />
 
         <div className="py-10"><div className="relative mb-7 lg:hidden"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search endpoints" className="pl-9" /></div><div className="mb-6"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Reference</p><h2 className="mt-1 text-2xl font-semibold">Endpoints</h2><p className="mt-2 text-sm text-muted-foreground">{filtered.length} endpoint{filtered.length === 1 ? '' : 's'} shown</p></div><div className="space-y-5">{filtered.map((endpoint) => <Endpoint key={endpoint.id} endpoint={endpoint} baseUrl={baseUrl} token={token} onCopy={copy} />)}{!filtered.length && <div className="rounded-xl border border-dashed border-border py-16 text-center text-sm text-muted-foreground">No matching endpoints. The API has hidden behind the sofa.</div>}</div></div>
       </main>

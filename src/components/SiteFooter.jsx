@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { openCookieSettings } from '@/lib/cookie-consent';
 import { usePublicConfig } from '@/lib/public-config';
 import { cn } from '@/lib/utils';
-
-const DISCORD_URL = 'https://discord.gg/rRjgTNxhx9';
+import { DiscordSupportLink } from '@/components/DiscordSupport';
 
 export function CookieSettingsButton({ className, showIcon = true }) {
   const { t } = useTranslation();
@@ -47,7 +46,7 @@ export default function SiteFooter({ className, containerClassName, showBrand = 
         )}
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {links.map(link => <Link key={link.to} to={link.to} className="transition-colors hover:text-foreground">{link.label}</Link>)}
-          <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-foreground">{t('nav.discord')}</a>
+          <DiscordSupportLink showIcon className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-[#5865F2]">{t('support.navLabel')}</DiscordSupportLink>
           <CookieSettingsButton />
         </nav>
       </div>

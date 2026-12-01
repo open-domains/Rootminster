@@ -1,3 +1,5 @@
+import { DEFAULT_DISCORD_INVITE_URL } from '../lib/public-branding.js';
+
 const production = process.env.NODE_ENV === 'production';
 
 const PRIVATE_PROXY_CIDRS = Object.freeze([
@@ -100,6 +102,8 @@ export const config = Object.freeze({
   githubClientSecret: process.env.GITHUB_CLIENT_SECRET || '',
   discordClientId: process.env.DISCORD_CLIENT_ID || '',
   discordClientSecret: process.env.DISCORD_CLIENT_SECRET || '',
+  // Public support server invite shown across the site. Set it to an empty value to hide the links.
+  discordInviteUrl: process.env.DISCORD_INVITE_URL ?? DEFAULT_DISCORD_INVITE_URL,
   oidcPrivateKey: process.env.OIDC_PRIVATE_KEY || process.env.ROOTMINSTER_OIDC_PRIVATE_KEY || '',
   oidcKeyId: process.env.OIDC_KEY_ID || process.env.ROOTMINSTER_OIDC_KEY_ID || 'rootminster-oidc',
   discordBot: {
