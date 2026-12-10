@@ -39,6 +39,7 @@ Use `"dry_run": true` to validate and preview destructive actions without callin
 - `get_review_request`: fetch a request by `request_id`, or search by exact `hostname`.
 - `approve_review`: approve a pending request and provision DNS records. This changes external DNS.
 - `reject_review`: reject a pending request and notify the requester. Requires `rejection_reason`.
+- `export_unreviewed_requests` and `submit_review_decisions`: the bulk AI review pair described in [ai-review.md](ai-review.md).
 - `update_user`: update permitted admin account fields through Rootminster's internal admin user handler. Requires `user_id` and `data`.
 
 The command returns a JSON object with `success` and per-action `results`. A batch continues after individual action failures and exits non-zero if any action failed.

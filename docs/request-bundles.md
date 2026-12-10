@@ -30,4 +30,6 @@ For an exact staff lookup across all statuses:
 
 Pass this to `get_review_request`, or pass a `request_id` to retrieve one complete bundle and conversation. Hostname searches can return multiple historical requests. Follow `next_offset` until it is `null`; pagination counts stored rows, so legacy bundles may repeat across pages—deduplicate by request ID.
 
+For a whole-queue review, `export_unreviewed_requests` and `submit_review_decisions` are described in [ai-review.md](ai-review.md).
+
 Deploy the API and frontend together. If Claude retains the old tool definitions, reconnect the Rootminster MCP connection. Staff tools require a staff/admin account; ordinary accounts can search their own requests.

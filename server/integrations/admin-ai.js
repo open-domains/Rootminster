@@ -1,7 +1,7 @@
 import { callTool as defaultCallReviewTool } from '../routes/mcp.js';
 import { invokeInternal as defaultInvokeInternal } from '../core/function-runner.js';
 
-const REVIEW_TOOLS = new Set(['list_pending_reviews', 'get_review_request', 'approve_review', 'reject_review']);
+const REVIEW_TOOLS = new Set(['list_pending_reviews', 'get_review_request', 'approve_review', 'reject_review', 'export_unreviewed_requests', 'submit_review_decisions']);
 const ACCOUNT_TOOLS = new Set(['update_user']);
 const SENSITIVE_USER_FIELDS = new Set(['password_hash', 'totp_secret']);
 

@@ -11,6 +11,10 @@ import { jwksFromPrivateKey, oidcDiscoveryMetadata, oidcUserInfoFromUser, scopeI
 import { randomToken, sha256 } from '../core/security.js';
 import { serializeUser, store } from '../core/store.js';
 import { escapeHtml } from '../lib/html.js';
+import {
+  AI_REVIEW_DEFAULT_EXPORT, AI_REVIEW_INSTRUCTIONS, AI_REVIEW_MAX_DECISIONS, AI_REVIEW_MAX_EXPORT,
+  aiReviewNotes, applyReviewDecisions, compactReviewItem, isUnreviewed, parseReviewDecisions,
+} from '../lib/ai-review.js';
 
 const MCP_RESOURCE = `${config.appUrl}/mcp`;
 const STAFF_ROLES = new Set(['staff', 'admin']);
@@ -199,6 +203,50 @@ const staffTools = [
     inputSchema: { type: 'object', required: ['request_id', 'rejection_reason'], properties: { request_id: { type: 'string', format: 'uuid' }, rejection_reason: { type: 'string', minLength: 1, maxLength: 2000 }, admin_notes: { type: 'string', maxLength: 2000 } }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   },
+  {
+    name: 'export_unreviewed_requests',
+    title: 'Export unreviewed requests for AI review',
+    description: 'Export every pending request no staff member has looked at yet (no staff comments or notes) as one JSON document, oldest first, with records, the requester\'s reason, safety and Observer results and the conversation. Review them all, then send every verdict back in one submit_review_decisions call. Set include_user_responded to also export requests where the requester has answered a staff question.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        max_requests: { type: 'integer', minimum: 1, maximum: AI_REVIEW_MAX_EXPORT, default: AI_REVIEW_DEFAULT_EXPORT },
+        include_user_responded: { type: 'boolean', default: false },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  },
+  {
+    name: 'submit_review_decisions',
+    title: 'Submit AI review decisions in bulk',
+    description: `Apply up to ${AI_REVIEW_MAX_DECISIONS} review decisions in one call: approve (creates DNS records), reject (reason is sent to the requester), request_info (reason is emailed as a question) or skip (left for a human). Each decision runs on its own and reports its own result, so one failure does not stop the rest. Use dry_run first to validate. Staff notes are marked as an AI-assisted review.`,
+    inputSchema: {
+      type: 'object',
+      required: ['decisions'],
+      properties: {
+        dry_run: { type: 'boolean', default: false },
+        decisions: {
+          type: 'array',
+          minItems: 1,
+          maxItems: AI_REVIEW_MAX_DECISIONS,
+          items: {
+            type: 'object',
+            required: ['request_id', 'decision'],
+            properties: {
+              request_id: { type: 'string', format: 'uuid' },
+              decision: { type: 'string', enum: ['approve', 'reject', 'request_info', 'skip'] },
+              reason: { type: 'string', maxLength: 2000, description: 'Required for reject and request_info; the requester sees it' },
+              admin_notes: { type: 'string', maxLength: 1900, description: 'Internal note for staff' },
+            },
+            additionalProperties: false,
+          },
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+  },
 ];
 
 function limitValue(value) {
@@ -241,6 +289,51 @@ async function searchRequestResults(args, user, statuses, own = false) {
   return { requests: [...new Map(bundles.map(bundle => [bundle.id, bundle])).values()], next_offset: rows.length > options.limit ? options.offset + options.limit : null };
 }
 
+const EXPORT_PAGE_SIZE = 100;
+const EXPORT_SCAN_LIMIT = 5000;
+async function exportUnreviewedRequests(args) {
+  const max = args.max_requests ?? AI_REVIEW_DEFAULT_EXPORT;
+  if (!Number.isInteger(max) || max < 1 || max > AI_REVIEW_MAX_EXPORT) throw Object.assign(new Error(`max_requests must be 1–${AI_REVIEW_MAX_EXPORT}`), { status: 400 });
+  if (args.include_user_responded !== undefined && typeof args.include_user_responded !== 'boolean') throw Object.assign(new Error('include_user_responded must be a boolean'), { status: 400 });
+  const includeUserResponded = args.include_user_responded === true;
+  const statuses = includeUserResponded ? ['pending', 'user_responded'] : ['pending'];
+  const seen = new Set();
+  const items = [];
+  let moreAvailable = false;
+  for (let offset = 0; offset < EXPORT_SCAN_LIMIT && !moreAvailable; offset += EXPORT_PAGE_SIZE) {
+    const rows = await store.searchRequests({ statuses, limit: EXPORT_PAGE_SIZE, offset, oldestFirst: true });
+    for (const row of rows) {
+      if (seen.has(row.id)) continue;
+      const bundle = await reviewWithSafety(row);
+      for (const id of bundle._request_ids) seen.add(id);
+      if (!isUnreviewed(bundle, { includeUserResponded })) continue;
+      if (items.length === max) { moreAvailable = true; break; }
+      items.push(compactReviewItem(bundle));
+    }
+    if (rows.length < EXPORT_PAGE_SIZE) break;
+  }
+  return {
+    exported_at: new Date().toISOString(),
+    scope: includeUserResponded ? 'pending requests with no staff activity, plus requests where the requester answered staff' : 'pending requests with no staff activity',
+    count: items.length,
+    more_available: moreAvailable,
+    instructions: AI_REVIEW_INSTRUCTIONS,
+    requests: items,
+  };
+}
+
+async function applyAiDecision(item, user) {
+  const adminNotes = aiReviewNotes(item.admin_notes);
+  if (item.decision === 'approve') return (await callTool('approve_review', { request_id: item.request_id, admin_notes: adminNotes }, user)).structuredContent;
+  if (item.decision === 'reject') return (await callTool('reject_review', { request_id: item.request_id, rejection_reason: item.reason, admin_notes: adminNotes }, user)).structuredContent;
+  const review = await store.get('SubdomainRequest', item.request_id);
+  if (!review) throw Object.assign(new Error('Request not found'), { status: 404 });
+  if (!OPEN_REQUEST_STATUSES.includes(review.status)) throw Object.assign(new Error(`Request is already ${review.status || 'not pending'}`), { status: 409 });
+  const question = await invokeInternal('postComment', { request_id: item.request_id, message: item.reason, message_type: 'question', notify_user: true }, user);
+  await invokeInternal('postComment', { request_id: item.request_id, message: adminNotes, message_type: 'comment', is_internal: true }, user);
+  return { success: true, comment: question?.comment || null };
+}
+
 export async function callTool(name, args, user) {
   if (name === 'get_my_account') return toolResult({ account: { id: user.id, email: user.email, full_name: user.full_name, role: user.role } });
   if (name === 'list_my_subdomains') return toolResult({ subdomains: await ownedRecords('DnsRecord', user, limitValue(args.limit)) });
@@ -257,6 +350,10 @@ export async function callTool(name, args, user) {
     const request = await store.get('SubdomainRequest', args.request_id);
     if (!request) throw Object.assign(new Error('Request not found'), { status: 404 });
     return toolResult({ request: await reviewWithSafety(request) });
+  }
+  if (name === 'export_unreviewed_requests') return toolResult(await exportUnreviewedRequests(args));
+  if (name === 'submit_review_decisions') {
+    return toolResult(await applyReviewDecisions(parseReviewDecisions(args), item => applyAiDecision(item, user)));
   }
   if (name === 'approve_review' || name === 'reject_review') {
     if (!args.request_id) throw Object.assign(new Error('request_id is required'), { status: 400 });
