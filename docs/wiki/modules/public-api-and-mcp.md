@@ -27,7 +27,7 @@ Hostname restrictions must be exact DNS hostnames. Dynamic DNS additionally requ
 
 ## MCP Model
 
-The MCP server advertises user tools and staff tools. OAuth clients use authorization-code flow with PKCE S256. Access tokens expire after one hour; refresh tokens after 30 days. Staff/admin access requires MFA verification because `authenticateMcp()` only accepts elevated users when `mfa_verified_at` is present.
+The MCP server advertises user tools and staff tools. OAuth clients use authorization-code flow with PKCE S256. Access tokens expire after one hour; refresh tokens after 30 days. Staff/admin access requires MFA verification because `authenticateMcp()` only accepts elevated users when `mfa_verified_at` is present. Staff also get `export_unreviewed_requests` and `submit_review_decisions` for bulk AI-assisted review (see `docs/ai-review.md`, logic in `server/lib/ai-review.js`).
 
 ## Dependencies
 
