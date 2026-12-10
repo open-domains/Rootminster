@@ -21,7 +21,7 @@ const THREADS = (1n << 35n) | (1n << 36n) | (1n << 38n);
 const MEMBER = VIEW | SEND | EMBED | ATTACH | HISTORY;
 const READ_ONLY = VIEW | HISTORY;
 // Right-click (Apps) commands. Discord shows these names as typed.
-export const TICKET_MESSAGE_COMMANDS = { claim: 'Claim Ticket', close: 'Close Ticket', reopen: 'Reopen Ticket' };
+export const TICKET_MESSAGE_COMMANDS = { open: 'Open Ticket for User', claim: 'Claim Ticket', close: 'Close Ticket', reopen: 'Reopen Ticket' };
 export const TICKET_USER_COMMANDS = { view: 'View Tickets' };
 const overwrite = (id, type, allow, deny = 0n) => ({ id, type, allow: String(allow), deny: String(deny) });
 
@@ -243,22 +243,85 @@ export function createDiscordTickets({ db, database, settings, api, botUserId, p
       return created.rows[0];
     });
 
-    if (!SNOWFLAKE.test(String(interaction.guild_id || ''))) fail('Open tickets from the server, not from direct messages.');
+    if (!SNOWFLAKE.test(String(interaction.guild_id || ''))) {
+      await db.query("DELETE FROM discord_tickets WHERE id = $1 AND status = 'opening'", [ticket.id]);
+      fail('Open tickets from the server, not from direct messages.');
+    }
+    const opened = await openChannel(ticket, interaction.guild_id, current, subdomain?.name);
+    await api.call('POST', `/channels/${opened.channel_id}/messages`, await openingMessage(opened, actor, subdomain, current.staff_role_id));
+    return message(`Ticket #${ticket.number} is open: <#${opened.channel_id}>. Staff will reply there.`);
+  }
+
+  // Creates the private channel for a ticket row still in 'opening'. A failure
+  // removes the row so nothing half-made is left behind.
+  async function openChannel(ticket, guildId, current, subdomainName) {
     let channel;
     try {
-      channel = await api.call('POST', `/guilds/${interaction.guild_id}/channels`, {
+      channel = await api.call('POST', `/guilds/${guildId}/channels`, {
         name: channelName(ticket), type: 0, parent_id: current.open_category_id,
-        topic: clip(`Ticket #${ticket.number} · ${category.label}${subdomain ? ` · ${subdomain.name}` : ''}`, 1024),
-        permission_overwrites: ticketOverwrites({ guildId: interaction.guild_id, botUserId: await botUserId(), staffRoleId: current.staff_role_id, userId: identity.id }),
+        topic: clip(`Ticket #${ticket.number} · ${ticket.category_label}${subdomainName ? ` · ${subdomainName}` : ''}`, 1024),
+        permission_overwrites: ticketOverwrites({ guildId, botUserId: await botUserId(), staffRoleId: current.staff_role_id, userId: ticket.discord_user_id }),
       });
     } catch (error) {
       await db.query("DELETE FROM discord_tickets WHERE id = $1 AND status = 'opening'", [ticket.id]);
       throw Object.assign(error, { userMessage: false });
     }
     await db.query("UPDATE discord_tickets SET status = 'open', channel_id = $2, updated_at = now() WHERE id = $1", [ticket.id, channel.id]);
-    const opened = { ...ticket, status: 'open', channel_id: channel.id };
-    await api.call('POST', `/channels/${channel.id}/messages`, await openingMessage(opened, actor, subdomain, current.staff_role_id));
-    return message(`Ticket #${ticket.number} is open: <#${channel.id}>. Staff will reply there.`);
+    return { ...ticket, status: 'open', channel_id: channel.id };
+  }
+
+  async function linkedAccount(discordUserId) {
+    const result = await db.query('SELECT u.id, u.email, u.role, u.status, u.created_at FROM discord_accounts d JOIN users u ON u.id = d.user_id WHERE d.discord_user_id = $1', [discordUserId]);
+    return result.rows[0] || null;
+  }
+
+  // Staff: right-click anyone's message → Apps → Open Ticket for User. The
+  // author does not need a linked account; the message becomes the context.
+  async function openFromMessage(interaction, actor, identity) {
+    if (!staff(actor)) fail('Only staff can open a ticket for someone else.');
+    const current = await ticketSettings();
+    const guildId = String(interaction.guild_id || '');
+    if (!SNOWFLAKE.test(guildId)) fail('Use this on a message in the server.');
+    const target = interaction.data?.resolved?.messages?.[interaction.data?.target_id];
+    const author = target?.author;
+    if (!target || !SNOWFLAKE.test(String(author?.id || ''))) fail('Discord did not include that message. Try again.');
+    if (author.bot) fail('Tickets are for people, not bots.');
+    const account = await linkedAccount(author.id);
+    const owner = account?.status === 'active' ? account : null;
+    const sourceChannel = String(target.channel_id || interaction.channel_id || '');
+    const url = `https://discord.com/channels/${guildId}/${sourceChannel}/${target.id}`;
+    const text = [String(target.content || '').trim(), ...(target.attachments || []).map((file) => `[attachment] ${file.filename} ${file.url}`)].filter(Boolean).join('\n').slice(0, 1000) || '(no text)';
+    const answers = [{ question: 'Original message', answer: text }, { question: 'Message link', answer: url }];
+    const source = { guild_id: guildId, channel_id: sourceChannel, message_id: target.id, url, author_id: author.id, content: text, sent_at: target.timestamp || null };
+    const created = await db.query(
+      `INSERT INTO discord_tickets(user_id, discord_user_id, discord_username, guild_id, category, category_label, subdomain, answers, opened_by_id, source_message)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10::jsonb) RETURNING *`,
+      [owner?.id || null, author.id, author.global_name || author.username || 'Discord user', guildId, 'message', 'From a message', null, JSON.stringify(answers), actor.id, JSON.stringify(source)],
+    );
+    const opened = await openChannel(created.rows[0], guildId, current);
+    const site = await platformName();
+    await api.call('POST', `/channels/${opened.channel_id}/messages`, message(`<@${author.id}> a staff member opened this private ticket about your message. Reply here and we will help you.`, [
+      row(button('Claim', `tk:claim:${opened.id}`, 1), button('Close ticket', `tk:close:${opened.id}`, 4)),
+    ], [{
+      title: clip(`Ticket #${opened.number} · From a message`, 256), color: 0x2563eb, description: safe(text, 3000),
+      fields: [
+        { name: 'Original message', value: `[Jump to message](${url})` },
+        { name: 'Opened by', value: `<@${identity.id}>` },
+        { name: clip(`${site} account`, 256), value: owner ? `${safe(owner.email, 200)} · joined ${owner.created_at ? new Date(owner.created_at).toISOString().slice(0, 10) : 'unknown'}` : 'Not linked yet. Staff can bind one with /ticket-actions.' },
+      ],
+      timestamp: new Date(opened.created_at).toISOString(),
+    }], { parse: [], users: [author.id] }));
+    let replied = true;
+    await api.call('POST', `/channels/${sourceChannel}/messages`, {
+      content: `<@${author.id}> a staff member opened a private support ticket about this message: <#${opened.channel_id}>`,
+      message_reference: { message_id: target.id, channel_id: sourceChannel, guild_id: guildId, fail_if_not_exists: false },
+      allowed_mentions: { parse: [], users: [author.id], replied_user: true },
+    }).catch(() => { replied = false; });
+    return message([
+      `Ticket #${opened.number} opened for <@${author.id}>: <#${opened.channel_id}>.`,
+      owner ? '' : `Their Discord is not linked to a ${site} account, so use /ticket-actions in the ticket to bind one.`,
+      replied ? '' : 'The bot could not reply to the original message, so check it can send messages in that channel.',
+    ].filter(Boolean).join(' '));
   }
 
   async function openingMessage(ticket, actor, subdomain, staffRoleId) {
@@ -302,7 +365,7 @@ export function createDiscordTickets({ db, database, settings, api, botUserId, p
 
   async function close(interaction, actor, identity, id) {
     const ticket = await load(id);
-    if (!staff(actor) && ticket.user_id !== actor.id) fail('Only staff or the person who opened this ticket can close it.');
+    if (!staff(actor) && ticket.user_id !== actor.id && ticket.discord_user_id !== identity.id) fail('Only staff or the person who opened this ticket can close it.');
     if (ticket.status !== 'open') fail(`Ticket #${ticket.number} is already ${ticket.status}.`);
     const reason = String(modalValues(interaction.data?.components).reason || '').trim().slice(0, 500);
     const current = await ticketSettings();
@@ -372,11 +435,10 @@ export function createDiscordTickets({ db, database, settings, api, botUserId, p
   async function userTickets(actor, discordUserId, target) {
     if (!staff(actor)) fail('Only staff can view other members\' tickets.');
     if (!SNOWFLAKE.test(String(discordUserId || ''))) fail('Discord did not say which member this is.');
-    const [account, result] = await Promise.all([
-      db.query('SELECT u.email, u.role, u.created_at FROM discord_accounts d JOIN users u ON u.id = d.user_id WHERE d.discord_user_id = $1', [discordUserId]),
+    const [linked, result] = await Promise.all([
+      linkedAccount(discordUserId),
       db.query("SELECT * FROM discord_tickets WHERE discord_user_id = $1 AND status <> 'opening' ORDER BY created_at DESC LIMIT 15", [discordUserId]),
     ]);
-    const linked = account.rows[0];
     const site = await platformName();
     const who = linked
       ? `${site} account: ${safe(linked.email, 200)} · ${linked.role} · joined ${linked.created_at ? new Date(linked.created_at).toISOString().slice(0, 10) : 'unknown'}`
@@ -392,6 +454,7 @@ export function createDiscordTickets({ db, database, settings, api, botUserId, p
     const name = interaction.data?.name;
     if (interaction.data?.type === 2 && name === TICKET_USER_COMMANDS.view) return userTickets(actor, interaction.data?.target_id, interaction.data?.resolved?.users?.[interaction.data?.target_id]);
     if (interaction.data?.type !== 3) fail('Unknown command.');
+    if (name === TICKET_MESSAGE_COMMANDS.open) return openFromMessage(interaction, actor, identity);
     if (name === TICKET_MESSAGE_COMMANDS.claim) return claim(actor, identity, (await inChannel(interaction.channel_id)).id);
     if (name === TICKET_MESSAGE_COMMANDS.reopen) return reopen(actor, identity, (await inChannel(interaction.channel_id)).id);
     fail('Unknown command.');
@@ -436,7 +499,7 @@ export function createDiscordTickets({ db, database, settings, api, botUserId, p
     return { deleted };
   }
 
-  return { start, modal, component, contextCommand, isContextCommand, postPanel, list, ownedSubdomains, openingMessage, pruneClosedChannels };
+  return { start, modal, component, contextCommand, isContextCommand, inChannel, postPanel, list, ownedSubdomains, openingMessage, pruneClosedChannels };
 }
 
 // Components that edit the ephemeral wizard message in place instead of
@@ -444,4 +507,10 @@ export function createDiscordTickets({ db, database, settings, api, botUserId, p
 export function updatesInPlace(interaction) {
   const [prefix, action] = String(interaction.data?.custom_id || '').split(':');
   return prefix === 'tk' && ['cat', 'submit'].includes(action);
+}
+
+// Once a Discord user links an account, tickets staff opened for them before
+// that belong to the account too.
+export function bindUnlinkedTickets(client, discordUserId, userId) {
+  return client.query('UPDATE discord_tickets SET user_id = $2, updated_at = now() WHERE discord_user_id = $1 AND user_id IS NULL', [discordUserId, userId]);
 }

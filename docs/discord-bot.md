@@ -19,6 +19,7 @@ Users who sign in with Discord, or link Discord under **Settings → Linked acco
 | `/request-manage` | Staff shortcut for approval, rejection, questions, and internal notes. Approval opens a confirmation panel. Other actions require a message. |
 | `/ticket` | Opens a support ticket. See [Support tickets](#support-tickets). |
 | `/tickets` | Lists your tickets, or open tickets for staff. |
+| `/ticket-actions` | Staff: account tools for the ticket in the current channel. See [Ticket actions](#ticket-actions). |
 | `/ticket-panel` | Staff: posts an **Open a ticket** button in the current channel. |
 | `/deploy` | Admins (or staff, if allowed): redeploys the latest version after a confirmation. See [Redeploy from Discord](discord-deploy.md). |
 
@@ -58,16 +59,33 @@ Discord's right-click menu (**Apps**) has ticket shortcuts. On a phone, long-pre
 
 | Right-click | Option | Who | What it does |
 | --- | --- | --- | --- |
+| Any message, in any channel | **Open Ticket for User** | Staff | Opens a ticket for the message's author with their message as the context, and replies to the message with a link to the ticket channel. The author does not need a linked account. |
 | Any message in a ticket channel | **Claim Ticket** | Staff | Same as the **Claim** button. |
 | Any message in a ticket channel | **Close Ticket** | The opener or staff | Asks for an optional reason, then closes the ticket like the **Close ticket** button. |
 | Any message in a closed ticket channel | **Reopen Ticket** | Staff | Same as the **Reopen** button. |
 | A member | **View Tickets** | Staff | Privately shows the member's linked account and their last 15 tickets, with links to the channels. |
 
-These options act on the ticket of the channel they are used in, so staff do not need to scroll back to the first message for its buttons. Used anywhere else, they explain that the channel is not a ticket. Every option is visible to everyone in Discord, but the server checks the linked account's role before it acts. To hide them from members, open **Server Settings → Integrations**, pick the bot and limit each option to the staff role.
+A ticket opened from a message is listed as **From a message**, with the original text, attachments and a link to it. If the author's Discord is linked, the ticket joins that account straight away. Otherwise it has no account until staff bind one with `/ticket-actions`, or until the author links Discord (with `/link` or by signing in with Discord), which binds it automatically. Opening a ticket for someone ignores their open ticket limit. To reply to the original message, the bot needs **Send Messages** and **Read Message History** in that channel; without them the ticket still opens and staff are told the reply failed.
+
+The other message options act on the ticket of the channel they are used in, so staff do not need to scroll back to the first message for its buttons. Used anywhere else, they explain that the channel is not a ticket. Every option is visible to everyone in Discord, but the server checks the linked account's role before it acts. To hide them from members, open **Server Settings → Integrations**, pick the bot and limit each option to the staff role.
+
+### Ticket actions
+
+Staff run `/ticket-actions` inside a ticket channel. It opens a control panel that only that staff member can see. Every action's result is also posted in the ticket, so the user can see what was done. Email addresses posted in the ticket are partly hidden (`s***@example.com`).
+
+| Button | What it does | Posted in the ticket |
+| --- | --- | --- |
+| **Bind to Account** / **Change Account** | Binds the ticket to the account with the email you enter. | That the ticket is linked to the account. |
+| **Assign Subdomain** | Moves every DNS record for the subdomain you enter onto the account and updates its ownership. Staff can assign records with no owner; only admins can move records from another account. | The subdomain and how many records were added. |
+| **Migrate GitHub Domains** | Runs **Admin: Migrate GitHub Domains** for the account. Leave the GitHub email blank to use the account's email. | How many records were imported and skipped, and the subdomains now on the account. |
+| **Send Password Reset** | Emails a password reset link to the account's address. It expires in 1 hour. | That a reset link was sent. |
+| **Show Subdomains** | Lists the account's subdomains and open requests. | The list. |
+
+Every button except **Bind to Account** needs a bound account. Binding, password resets and subdomain assignments are written to the audit log, as is the migration.
 
 `/tickets` lists your tickets, or every open ticket for staff. On the website, users see their tickets under **Support Tickets** (`/tickets`) and staff see every ticket with answers and transcripts under **Discord Tickets** (`/admin-tickets`). Tickets are deleted with the account that opened them.
 
-Discord permissions never grant ticket staff powers: Claim, Reopen, View Tickets and the panel check the linked Rootminster account's role.
+Discord permissions never grant ticket staff powers: Claim, Reopen, View Tickets, Open Ticket for User, `/ticket-actions` and the panel check the linked Rootminster account's role.
 
 ## Bundles and limits
 

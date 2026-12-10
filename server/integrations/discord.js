@@ -1,6 +1,10 @@
 import { createDiscordRequests, discordMessage, discordModal } from '../lib/discord-requests.js';
 import { platformName } from '../lib/platform-name.js';
-import { TICKET_MESSAGE_COMMANDS, TICKET_USER_COMMANDS, createDiscordApi, createDiscordTickets, transcriptText, updatesInPlace } from '../lib/discord-tickets.js';
+import { TICKET_MESSAGE_COMMANDS, TICKET_USER_COMMANDS, bindUnlinkedTickets, createDiscordApi, createDiscordTickets, transcriptText, updatesInPlace } from '../lib/discord-tickets.js';
+import { createTicketActions } from '../lib/discord-ticket-actions.js';
+import { sendPasswordReset } from '../lib/password-reset.js';
+import { bindRequestActor, createPlatformClientFromRequest } from '../lib/platform-client.js';
+import { normalizeEmail, syncOwnershipForNamespace } from '../lib/subdomain-ownership.js';
 import { createDiscordDeploys, createRunnerClient } from '../lib/discord-deploy.js';
 import crypto from 'node:crypto';
 import { authenticateRequest } from '../routes/auth.js';
@@ -31,6 +35,41 @@ export const tickets = createDiscordTickets({
   platformName,
 });
 
+const userMessage = (text) => Object.assign(new Error(text), { userMessage: true });
+const auditAs = (entry, actor) => store.create('AuditLog', { actor_email: actor.email, actor_role: actor.role, ...entry }, actor);
+
+// Staff (or admins, for names on another account) move a subdomain's DNS
+// records to the ticket's account and refresh both owners' namespaces.
+async function assignSubdomain({ hostname, owner, actor }) {
+  const records = (await store.filter('DnsRecord', { name: hostname }, 'name', 1000)).filter((record) => !record._removed);
+  if (!records.length) throw userMessage(`No DNS records exist for ${hostname}.`);
+  const ownedElsewhere = (record) => (record.owner_id ? record.owner_id !== owner.id : Boolean(record.owner_email) && normalizeEmail(record.owner_email) !== normalizeEmail(owner.email));
+  const moved = records.filter(ownedElsewhere);
+  if (moved.length && actor.role !== 'admin') throw userMessage(`${hostname} belongs to another account. Only an admin can move it.`);
+  for (const record of records) await store.update('DnsRecord', record.id, { managed: true, owner_id: owner.id, owner_email: owner.email });
+  const platform = createPlatformClientFromRequest(bindRequestActor({}, actor));
+  const zone = { name: records[0].zone_name, zone_id: records[0].zone_id };
+  const fullOwner = await store.get('User', owner.id);
+  await syncOwnershipForNamespace(platform, { owner: fullOwner, fullName: hostname, zone });
+  for (const previousId of new Set(moved.map((record) => record.owner_id).filter(Boolean))) {
+    const previous = await store.get('User', previousId).catch(() => null);
+    if (previous) await syncOwnershipForNamespace(platform, { owner: previous, fullName: hostname, zone });
+  }
+  await auditAs({ action: 'discord_subdomain_assigned', entity_type: 'DnsRecord', description: `Assigned ${hostname} (${records.length} records) to ${owner.email} from a Discord ticket${moved.length ? `; moved ${moved.length} from another account` : ''}` }, actor);
+  return { name: hostname, records: records.length, moved: moved.length };
+}
+
+export const ticketActions = createTicketActions({
+  db: { query: (text, values) => pool.query(text, values) },
+  api: discordApi,
+  tickets,
+  platformName,
+  sendPasswordReset,
+  assignSubdomain,
+  audit: auditAs,
+  migrateDomains: ({ githubEmail, owner, actor }) => invokeInternal('adminMigrateDomains', { github_email: githubEmail, target_user_id: owner.id }, actor),
+});
+
 export const deploys = createDiscordDeploys({
   db: { query: (text, values) => pool.query(text, values) },
   settings: () => getModuleConfig('discord_deploy'),
@@ -54,6 +93,7 @@ export const commandList = (site) => [
   { name: 'link', description: `Link your Discord user to your ${site} account`.slice(0, 100) },
   { name: 'ticket', description: 'Open a private support ticket with the staff team', dm_permission: false },
   { name: 'tickets', description: 'List your tickets, or open tickets for staff', dm_permission: false },
+  { name: 'ticket-actions', description: 'Staff: account tools for the ticket in this channel', dm_permission: false },
   { name: 'ticket-panel', description: 'Staff: post an "Open a ticket" button in this channel', dm_permission: false, default_member_permissions: String(1 << 5) },
   { name: 'deploy', description: `Staff: redeploy the latest version of ${site}`.slice(0, 100), dm_permission: false },
   {
@@ -177,10 +217,12 @@ async function commandResponse(interaction) {
   }
   const actor = await requireLinked(interaction);
   if (String(interaction.data?.custom_id || '').startsWith('dp:')) return deploys.component(interaction, actor, identity);
+  if (String(interaction.data?.custom_id || '').startsWith('ta:')) return ticketActions.component(interaction, actor, identity);
   if ([3, 5].includes(interaction.type)) return ticketControl ? tickets.component(interaction, actor, identity) : requestUi.component(interaction, actor);
   if (tickets.isContextCommand(interaction)) return tickets.contextCommand(interaction, actor, identity);
   if (interaction.data?.name === 'ticket') return tickets.start();
   if (interaction.data?.name === 'tickets') return tickets.list(actor);
+  if (interaction.data?.name === 'ticket-actions') return ticketActions.panel(actor, interaction.channel_id);
   if (interaction.data?.name === 'ticket-panel') return tickets.postPanel(actor, interaction.channel_id);
   if (interaction.data?.name === 'deploy') return deploys.panel(actor);
   if (interaction.data?.name === 'panel') return requestUi.list(actor, ['staff', 'admin'].includes(actor.role) ? 'pending' : 'mine');
@@ -244,6 +286,7 @@ export async function registerDiscordRoutes(app) {
       if (signIn.rowCount && signIn.rows[0].user_id !== user.id) return { conflict: true };
       await client.query('DELETE FROM discord_accounts WHERE user_id = $1 OR discord_user_id = $2', [user.id, identity.discord_user_id]);
       await client.query('INSERT INTO discord_accounts(discord_user_id, user_id, discord_username) VALUES ($1, $2, $3)', [identity.discord_user_id, user.id, identity.discord_username]);
+      await bindUnlinkedTickets(client, identity.discord_user_id, user.id);
       return identity;
     });
     if (!linked) return reply.code(400).send({ error: 'This Discord link is invalid or has expired' });
@@ -271,7 +314,7 @@ export async function registerDiscordRoutes(app) {
     const result = await pool.query(
       `SELECT t.id, t.number, t.category_label, t.subdomain, t.status, t.guild_id, t.channel_id, t.channel_deleted_at, t.discord_username,
               t.created_at, t.claimed_at, t.closed_at, t.close_reason, u.email AS user_email, c.email AS claimed_by_email
-       FROM discord_tickets t JOIN users u ON u.id = t.user_id LEFT JOIN users c ON c.id = t.claimed_by_id
+       FROM discord_tickets t LEFT JOIN users u ON u.id = t.user_id LEFT JOIN users c ON c.id = t.claimed_by_id
        WHERE ${clauses.join(' AND ')} ORDER BY t.created_at DESC LIMIT 200`, values);
     return { tickets: result.rows.map((row) => (all ? row : { ...row, claimed_by_email: undefined })) };
   });
@@ -282,7 +325,7 @@ export async function registerDiscordRoutes(app) {
     if (!/^[0-9a-f-]{36}$/i.test(String(request.params.id))) return reply.code(404).send({ error: 'Ticket not found' });
     const result = await pool.query(
       `SELECT t.*, u.email AS user_email, c.email AS claimed_by_email, x.email AS closed_by_email
-       FROM discord_tickets t JOIN users u ON u.id = t.user_id
+       FROM discord_tickets t LEFT JOIN users u ON u.id = t.user_id
        LEFT JOIN users c ON c.id = t.claimed_by_id LEFT JOIN users x ON x.id = t.closed_by_id
        WHERE t.id = $1 AND t.status <> 'opening'`, [request.params.id]);
     const ticket = result.rows[0];
@@ -307,7 +350,7 @@ export async function registerDiscordRoutes(app) {
     if (!claimed.rowCount) return { type: 4, data: { content: 'This command has already been processed.', flags: EPHEMERAL } };
     let modal;
     try {
-      modal = discordModal(interaction) || await tickets.modal(interaction);
+      modal = discordModal(interaction) || await tickets.modal(interaction) || ticketActions.modal(interaction);
     } catch (error) {
       if (!error.userMessage) request.log.error({ err: error, control: interaction.data?.custom_id }, 'Discord form failed');
       return { type: 4, data: { content: error.userMessage ? error.message : 'The form could not open. Try again shortly.', flags: EPHEMERAL } };

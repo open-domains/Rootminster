@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TICKET_MESSAGE_COMMANDS, TICKET_USER_COMMANDS, createDiscordTickets, parseTicketCategories, ticketOverwrites, transcriptText, updatesInPlace } from '../../server/lib/discord-tickets.js';
+import { createTicketActions, maskEmail } from '../../server/lib/discord-ticket-actions.js';
 import { DEFAULT_TICKET_CATEGORIES } from '../../server/core/module-settings.js';
 
 const GUILD = '100000000000000001';
@@ -18,6 +19,8 @@ const ownerIdentity = { id: USER_DISCORD, username: 'Owner Person' };
 const staffIdentity = { id: STAFF_DISCORD, username: 'Staffer' };
 
 // An in-memory stand-in for the discord_tickets queries the module issues.
+const accounts = [{ ...owner, status: 'active' }, { ...stranger, status: 'active' }];
+
 function fakeDb() {
   const tickets = [];
   let number = 0;
@@ -29,9 +32,9 @@ function fakeDb() {
       return { rows: [{ count }], rowCount: 1 };
     }
     if (sql.startsWith('INSERT INTO discord_tickets')) {
-      const [user_id, discord_user_id, discord_username, guild_id, category, category_label, subdomain, answers] = values;
+      const [user_id, discord_user_id, discord_username, guild_id, category, category_label, subdomain, answers, opened_by_id = null, source_message = null] = values;
       number += 1;
-      const ticket = { id: `dddddddd-dddd-4ddd-8ddd-${String(number).padStart(12, '0')}`, number, user_id, discord_user_id, discord_username, guild_id, category, category_label, subdomain, answers: JSON.parse(answers), status: 'opening', channel_id: null, created_at: new Date().toISOString() };
+      const ticket = { id: `dddddddd-dddd-4ddd-8ddd-${String(number).padStart(12, '0')}`, number, user_id, discord_user_id, discord_username, guild_id, category, category_label, subdomain, answers: JSON.parse(answers), opened_by_id, source_message: source_message && JSON.parse(source_message), status: 'opening', channel_id: null, created_at: new Date().toISOString() };
       tickets.push(ticket);
       return { rows: [{ ...ticket }], rowCount: 1 };
     }
@@ -55,7 +58,10 @@ function fakeDb() {
     if (sql.includes('SET channel_deleted_at')) { byId().channel_deleted_at = new Date().toISOString(); return { rows: [], rowCount: 1 }; }
     if (sql.startsWith('SELECT * FROM discord_tickets WHERE channel_id')) { const rows = tickets.filter((ticket) => ticket.channel_id === values[0] && ticket.status !== 'opening').slice(-1); return { rows, rowCount: rows.length }; }
     if (sql.startsWith('SELECT * FROM discord_tickets WHERE discord_user_id')) { const rows = tickets.filter((ticket) => ticket.discord_user_id === values[0] && ticket.status !== 'opening').reverse(); return { rows, rowCount: rows.length }; }
-    if (sql.includes('FROM discord_accounts d JOIN users u')) { const rows = values[0] === USER_DISCORD ? [{ email: owner.email, role: owner.role, created_at: owner.created_date }] : []; return { rows, rowCount: rows.length }; }
+    if (sql.includes('FROM discord_accounts d JOIN users u')) { const rows = values[0] === USER_DISCORD ? [{ id: owner.id, email: owner.email, role: owner.role, status: 'active', created_at: owner.created_date }] : []; return { rows, rowCount: rows.length }; }
+    if (sql.startsWith('SELECT id, email, role, status FROM users WHERE email')) { const rows = accounts.filter((account) => account.email === values[0]); return { rows, rowCount: rows.length }; }
+    if (sql.startsWith('SELECT id, email, role, status, created_at FROM users WHERE id')) { const rows = accounts.filter((account) => account.id === values[0]); return { rows, rowCount: rows.length }; }
+    if (sql.startsWith('UPDATE discord_tickets SET user_id = $2')) { Object.assign(byId(), { user_id: values[1] }); return { rows: [], rowCount: 1 }; }
     if (sql.startsWith('SELECT * FROM discord_tickets WHERE')) return { rows: [...tickets], rowCount: tickets.length };
     throw new Error(`Unexpected query: ${sql}`);
   };
@@ -93,7 +99,7 @@ function setup({ settings: overrides = {}, records, failChannel = false, history
     upload: async (path, payload, filename, text) => { calls.push({ method: 'UPLOAD', path, payload, filename, text }); return {}; },
   };
   const tickets = createDiscordTickets({ db, database, settings: async () => settings, api, botUserId: async () => BOT });
-  return { tickets, db, calls };
+  return { tickets, db, calls, api };
 }
 
 const submitEvent = (category, subdomain, answers = ['Set up GitHub Pages']) => ({
@@ -291,6 +297,112 @@ test('View Tickets on a member is staff-only and shows their account and tickets
   const unknown = await tickets.contextCommand({ ...view, data: { ...view.data, target_id: '200000000000000009', resolved: {} } }, staffUser, staffIdentity);
   assert.match(unknown.content, /Not linked/);
   assert.match(unknown.content, /No tickets/);
+});
+
+const SOURCE_CHANNEL = '400000000000000002';
+const openFromMessage = (author = { id: '200000000000000009', username: 'newbie' }, extra = {}) => ({
+  type: 2, guild_id: GUILD, channel_id: SOURCE_CHANNEL,
+  data: { type: 3, name: TICKET_MESSAGE_COMMANDS.open, target_id: '600000000000000001', resolved: { messages: { '600000000000000001': { id: '600000000000000001', channel_id: SOURCE_CHANNEL, author, content: 'My site is down *help*', attachments: [{ filename: 'err.png', url: 'https://cdn.example/err.png' }], ...extra } } } },
+});
+
+test('staff open a ticket from anyone\'s message, linked or not, and reply to it', async () => {
+  const { tickets, db, calls } = setup();
+  await assert.rejects(tickets.contextCommand(openFromMessage(), owner, ownerIdentity), /Only staff/);
+  const result = await tickets.contextCommand(openFromMessage(), staffUser, staffIdentity);
+  const ticket = db.tickets[0];
+  assert.equal(ticket.user_id, null, 'not linked, so no account yet');
+  assert.equal(ticket.opened_by_id, staffUser.id);
+  assert.equal(ticket.status, 'open');
+  assert.equal(ticket.answers[0].answer, 'My site is down *help*\n[attachment] err.png https://cdn.example/err.png');
+  assert.equal(ticket.source_message.url, `https://discord.com/channels/${GUILD}/${SOURCE_CHANNEL}/600000000000000001`);
+  assert.match(result.content, /Ticket #1 opened for <@200000000000000009>.*bind one/);
+
+  const create = calls.find((call) => call.path === `/guilds/${GUILD}/channels`);
+  assert.ok(has(overwriteFor(create.body.permission_overwrites, '200000000000000009').allow, 10), 'the author can see the channel');
+  const opening = calls.find((call) => call.path === `/channels/${ticket.channel_id}/messages`).body;
+  assert.match(opening.embeds[0].description, /My site is down \\\*help\\\*/);
+  assert.ok(opening.embeds[0].fields.some((field) => /Not linked yet/.test(field.value)));
+  const reply = calls.find((call) => call.path === `/channels/${SOURCE_CHANNEL}/messages`).body;
+  assert.equal(reply.message_reference.message_id, '600000000000000001');
+  assert.match(reply.content, new RegExp(`<#${ticket.channel_id}>`));
+  assert.deepEqual(reply.allowed_mentions, { parse: [], users: ['200000000000000009'], replied_user: true });
+
+  await tickets.contextCommand(openFromMessage(ownerIdentity && { id: USER_DISCORD, username: 'owner' }), staffUser, staffIdentity);
+  assert.equal(db.tickets[1].user_id, owner.id, 'a linked author\'s ticket joins their account');
+  await assert.rejects(tickets.contextCommand(openFromMessage({ id: BOT, username: 'bot', bot: true }), staffUser, staffIdentity), /not bots/);
+});
+
+test('a failed reply to the original message still opens the ticket', async () => {
+  const { tickets, db, api } = setup();
+  const call = api.call;
+  api.call = async (method, path, body) => { if (path === `/channels/${SOURCE_CHANNEL}/messages`) throw Object.assign(new Error('Missing Access'), { status: 403 }); return call(method, path, body); };
+  const result = await tickets.contextCommand(openFromMessage(), staffUser, staffIdentity);
+  assert.equal(db.tickets[0].status, 'open');
+  assert.match(result.content, /could not reply/);
+});
+
+function setupActions() {
+  const base = setup();
+  const done = [];
+  const actions = createTicketActions({
+    db: base.db, api: base.api, tickets: base.tickets, platformName: async () => 'Open Domains',
+    sendPasswordReset: async (account) => { done.push(['reset', account.email]); },
+    migrateDomains: async ({ githubEmail, owner: target }) => { done.push(['migrate', githubEmail, target.id]); return { found: 2, imported: 3, skipped: 1, legacy_granted: false, details: [{ full_name: 'a.example.com', status: 'imported' }, { full_name: 'a.example.com', status: 'imported' }, { full_name: 'b.example.com', status: 'imported' }] }; },
+    assignSubdomain: async ({ hostname, owner: target }) => { done.push(['assign', hostname, target.id]); return { name: hostname, records: 2, moved: 0 }; },
+    audit: async (entry) => { done.push(['audit', entry.action]); },
+  });
+  return { ...base, actions, done };
+}
+const form = (custom_id, values) => ({ type: 5, data: { custom_id, components: Object.entries(values).map(([id, value]) => ({ type: 18, component: { type: 4, custom_id: id, value } })) } });
+const posted = (calls, channel) => calls.filter((call) => call.method === 'POST' && call.path === `/channels/${channel}/messages`).map((call) => call.body.content);
+
+test('/ticket-actions is staff-only and binds an unlinked ticket to an account', async () => {
+  const { tickets, actions, db, calls, done } = setupActions();
+  await tickets.contextCommand(openFromMessage(), staffUser, staffIdentity);
+  const ticket = db.tickets[0];
+  await assert.rejects(actions.panel(owner, ticket.channel_id), /Only staff/);
+  await assert.rejects(actions.component({ type: 3, data: { custom_id: `ta:panel:${ticket.id}` } }, owner, ownerIdentity), /Only staff/);
+  await assert.rejects(actions.panel(staffUser, '400000000000000009'), /not a ticket/);
+
+  const panel = await actions.panel(staffUser, ticket.channel_id);
+  assert.match(panel.content, /only you can see this panel/);
+  assert.match(panel.content, /Not bound/);
+  const controls = buttons(panel);
+  assert.equal(controls.find((control) => control.custom_id === `ta:bind:${ticket.id}`).label, 'Bind to Account');
+  assert.ok(controls.filter((control) => /^ta:(assign|migrate|reset|subs):/.test(control.custom_id)).every((control) => control.disabled));
+  await assert.rejects(actions.component({ type: 3, data: { custom_id: `ta:reset:${ticket.id}` } }, staffUser, staffIdentity), /Bind the ticket/);
+
+  assert.equal(actions.modal({ type: 3, data: { custom_id: `ta:bind:${ticket.id}` } }).data.custom_id, `ta:bound:${ticket.id}`);
+  await assert.rejects(actions.component(form(`ta:bound:${ticket.id}`, { email: 'nobody@example.com' }), staffUser, staffIdentity), /No Open Domains account/);
+  const bound = await actions.component(form(`ta:bound:${ticket.id}`, { email: 'Owner@Example.com' }), staffUser, staffIdentity);
+  assert.equal(ticket.user_id, owner.id);
+  assert.match(bound.content, /Bound to owner@example\.com/);
+  assert.equal(buttons(bound).find((control) => control.custom_id === `ta:bind:${ticket.id}`).label, 'Change Account');
+  assert.match(posted(calls, ticket.channel_id).at(-1), /linked this ticket to the Open Domains account o\*\*\*@example\.com/);
+  assert.deepEqual(done, [['audit', 'discord_ticket_bound']]);
+});
+
+test('ticket actions post their results in the ticket for the user to see', async () => {
+  const { tickets, actions, db, calls, done } = setupActions();
+  await tickets.component(submitEvent('other', 'none'), owner, ownerIdentity);
+  const ticket = db.tickets[0];
+  const run = (custom_id, values) => actions.component(values ? form(custom_id, values) : { type: 3, data: { custom_id } }, staffUser, staffIdentity);
+
+  assert.match((await run(`ta:reset:${ticket.id}`)).content, /Password reset sent to owner@example\.com/);
+  assert.match(posted(calls, ticket.channel_id).at(-1), /sent a password reset link .*o\*\*\*@example\.com/);
+
+  await run(`ta:migrated:${ticket.id}`, { github_email: '' });
+  assert.deepEqual(done.find((item) => item[0] === 'migrate'), ['migrate', owner.email, owner.id], 'blank uses the account email');
+  assert.match(posted(calls, ticket.channel_id).at(-1), /imported 3 DNS records and skipped 1\.\nNow on your account: a\.example\.com, b\.example\.com/);
+
+  await assert.rejects(run(`ta:assigned:${ticket.id}`, { hostname: 'not a host' }), /full subdomain/);
+  await run(`ta:assigned:${ticket.id}`, { hostname: 'New.Example.com.' });
+  assert.deepEqual(done.find((item) => item[0] === 'assign'), ['assign', 'new.example.com', owner.id]);
+  assert.match(posted(calls, ticket.channel_id).at(-1), /added \*\*new\.example\.com\*\* to your Open Domains account \(2 DNS records\)/);
+
+  await run(`ta:subs:${ticket.id}`);
+  assert.match(posted(calls, ticket.channel_id).at(-1), /Subdomains on your Open Domains account: pending\.example\.com \(request pending\), site\.example\.com, www\.site\.example\.com\./);
+  assert.equal(maskEmail('someone@example.com'), 's***@example.com');
 });
 
 test('closed overwrites never grant the opener access', () => {

@@ -171,7 +171,14 @@ CREATE TABLE IF NOT EXISTS discord_tickets (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Staff can open a ticket from anyone's message, linked or not. user_id stays
+-- empty until the Discord user links an account or staff bind one.
+ALTER TABLE discord_tickets ALTER COLUMN user_id DROP NOT NULL;
+ALTER TABLE discord_tickets ADD COLUMN IF NOT EXISTS opened_by_id uuid REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE discord_tickets ADD COLUMN IF NOT EXISTS source_message jsonb;
+
 CREATE INDEX IF NOT EXISTS discord_tickets_user_idx ON discord_tickets(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS discord_tickets_unbound_idx ON discord_tickets(discord_user_id) WHERE user_id IS NULL;
 CREATE INDEX IF NOT EXISTS discord_tickets_status_idx ON discord_tickets(status, created_at DESC);
 
 -- Redeploys started from Discord /deploy and carried out by the host-side
