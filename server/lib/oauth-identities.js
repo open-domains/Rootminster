@@ -91,6 +91,8 @@ export async function linkIdentity(client, userId, provider, profile) {
        WHERE discord_accounts.user_id = excluded.user_id`,
       [profile.id, userId, clip(profile.username || profile.name, 100)],
     );
+    // Tickets staff opened for this Discord user before it was linked.
+    await client.query('UPDATE discord_tickets SET user_id = $2, updated_at = now() WHERE discord_user_id = $1 AND user_id IS NULL', [profile.id, userId]);
   }
 }
 

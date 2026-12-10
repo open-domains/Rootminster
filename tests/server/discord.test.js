@@ -124,6 +124,22 @@ test('ticket interactions: unlinked users get the link prompt and the wizard upd
   const form = (await inject({ id: 't3', type: 3, token: 'c', user, data: { custom_id: 'tk:sub:other', values: ['none'] } })).json();
   assert.equal(form.type, 9);
   assert.equal(form.data.custom_id, 'tk:submit:other:none');
+
+  const registered = sent.find(item => item.url.endsWith('/guilds/456/commands'));
+  const menus = registered.body.filter(command => command.type === 2 || command.type === 3).map(command => `${command.type}:${command.name}`);
+  assert.deepEqual(menus, ['3:Open Ticket for User', '3:Claim Ticket', '3:Close Ticket', '3:Reopen Ticket', '2:View Tickets']);
+  assert.ok(registered.body.every(command => !command.type || command.type === 1 || !command.description));
+  assert.ok(registered.body.some(command => command.name === 'ticket-actions' && command.dm_permission === false));
+
+  // Ticket action forms also open straight away.
+  const bindForm = (await inject({ id: 't5', type: 3, token: 'e', user, data: { custom_id: 'ta:bind:dddddddd-dddd-4ddd-8ddd-000000000001' } })).json();
+  assert.equal(bindForm.type, 9);
+  assert.equal(bindForm.data.custom_id, 'ta:bound:dddddddd-dddd-4ddd-8ddd-000000000001');
+
+  // Close Ticket from the right-click menu answers with the close form straight away.
+  const closeForm = (await inject({ id: 't4', type: 2, token: 'd', user, channel_id: '300000000000000001', data: { type: 3, name: 'Close Ticket', target_id: '500000000000000001' } })).json();
+  assert.equal(closeForm.type, 4);
+  assert.match(closeForm.data.content, /not a ticket/);
 });
 
 test('the link prompt uses the branded site name', async t => {

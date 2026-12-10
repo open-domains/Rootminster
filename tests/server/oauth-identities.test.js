@@ -75,6 +75,7 @@ test('linking Discord also authorises the Discord bot for the same user', async 
   await linkIdentity(client, 'me', 'discord', { id: '123', username: 'andy' });
   assert.ok(client.calls[0].sql.includes('FOR UPDATE'));
   const bot = client.calls.find(({ sql }) => sql.includes('INSERT INTO discord_accounts'));
+  assert.ok(client.calls.some(({ sql }) => sql.includes('UPDATE discord_tickets SET user_id')), 'tickets opened before linking join the account');
   assert.deepEqual(bot.params, ['123', 'me', 'andy']);
 });
 

@@ -58,7 +58,7 @@ function TicketRow({ item, staffView, initiallyOpen }) {
           </div>
           <p className="truncate text-xs text-muted-foreground">
             {item.subdomain ? <span className="font-mono">{item.subdomain}</span> : 'Not about a specific subdomain'}
-            {staffView && <> · {item.user_email}{item.discord_username ? ` (${item.discord_username})` : ''}</>}
+            {staffView && <> · {item.user_email || 'No account bound'}{item.discord_username ? ` (${item.discord_username})` : ''}</>}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Opened {formatDate(item.created_at)}{item.closed_at ? ` · Closed ${formatDate(item.closed_at)}` : ''}{staffView && item.claimed_by_email ? ` · Claimed by ${item.claimed_by_email}` : ''}

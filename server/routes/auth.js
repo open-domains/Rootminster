@@ -11,7 +11,8 @@ import { recordUserActivity } from '../lib/inactive-accounts.js';
 import { findIdentity, IdentityError, linkIdentity, listIdentities, rememberIdentity, touchIdentity, unlinkIdentity } from '../lib/oauth-identities.js';
 import { platformName } from '../lib/platform-name.js';
 import { passwordSignupAllowed } from '../lib/signup-policy.js';
-import { passwordResetEmail, verificationEmail } from '../../shared/email-templates.js';
+import { sendPasswordReset } from '../lib/password-reset.js';
+import { verificationEmail } from '../../shared/email-templates.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -402,10 +403,7 @@ export async function registerAuthRoutes(app) {
     const email = String(request.body?.email || '').trim().toLowerCase();
     const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
     if (!result.rowCount) return { success: true };
-    const token = randomToken(32);
-    await pool.query('INSERT INTO password_resets(user_id, token_hash, expires_at) VALUES ($1, $2, now() + interval \'1 hour\')', [result.rows[0].id, sha256(token)]);
-    const resetUrl = `${config.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
-    await sendEmail({ to: email, ...passwordResetEmail({ platform: await platformName(), resetUrl }) });
+    const token = await sendPasswordReset({ id: result.rows[0].id, email });
     return { success: true, ...(config.production ? {} : { development_token: token }) };
   });
 
