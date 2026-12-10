@@ -1,6 +1,6 @@
 import { createDiscordRequests, discordMessage, discordModal } from '../lib/discord-requests.js';
 import { platformName } from '../lib/platform-name.js';
-import { createDiscordApi, createDiscordTickets, transcriptText, updatesInPlace } from '../lib/discord-tickets.js';
+import { TICKET_MESSAGE_COMMANDS, TICKET_USER_COMMANDS, createDiscordApi, createDiscordTickets, transcriptText, updatesInPlace } from '../lib/discord-tickets.js';
 import { createDiscordDeploys, createRunnerClient } from '../lib/discord-deploy.js';
 import crypto from 'node:crypto';
 import { authenticateRequest } from '../routes/auth.js';
@@ -41,7 +41,15 @@ export const deploys = createDiscordDeploys({
   applicationId: async () => (await botConfigured())?.application_id,
 });
 
-const commandList = (site) => [
+// Right-click → Apps entries. They have no description; staff checks happen
+// on the server against the linked account's role.
+const contextMenuCommands = [
+  ...Object.values(TICKET_MESSAGE_COMMANDS).map((name) => ({ name, type: 3, dm_permission: false })),
+  ...Object.values(TICKET_USER_COMMANDS).map((name) => ({ name, type: 2, dm_permission: false })),
+];
+
+export const commandList = (site) => [
+  ...contextMenuCommands,
   { name: 'panel', description: 'Open your request controls and staff review queue' },
   { name: 'link', description: `Link your Discord user to your ${site} account`.slice(0, 100) },
   { name: 'ticket', description: 'Open a private support ticket with the staff team', dm_permission: false },
@@ -170,6 +178,7 @@ async function commandResponse(interaction) {
   const actor = await requireLinked(interaction);
   if (String(interaction.data?.custom_id || '').startsWith('dp:')) return deploys.component(interaction, actor, identity);
   if ([3, 5].includes(interaction.type)) return ticketControl ? tickets.component(interaction, actor, identity) : requestUi.component(interaction, actor);
+  if (tickets.isContextCommand(interaction)) return tickets.contextCommand(interaction, actor, identity);
   if (interaction.data?.name === 'ticket') return tickets.start();
   if (interaction.data?.name === 'tickets') return tickets.list(actor);
   if (interaction.data?.name === 'ticket-panel') return tickets.postPanel(actor, interaction.channel_id);

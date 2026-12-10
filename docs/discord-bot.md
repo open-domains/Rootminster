@@ -52,9 +52,22 @@ How a ticket works:
 4. The bot creates `ticket-0042-username` in the open category. `@everyone` cannot see it; the opener and the staff role can view and send. The first message shows the answers, the subdomain's DNS records and the Rootminster account, with **Claim** and **Close ticket** buttons.
 5. **Close ticket** (the opener or staff) asks for an optional reason, saves the transcript, moves the channel to the closed category and makes it read-only: the opener loses access and staff can read but not post. Staff can **Reopen**, which moves it back and restores the opener's access.
 
+### Right-click options
+
+Discord's right-click menu (**Apps**) has ticket shortcuts. On a phone, long-press the message or member instead.
+
+| Right-click | Option | Who | What it does |
+| --- | --- | --- | --- |
+| Any message in a ticket channel | **Claim Ticket** | Staff | Same as the **Claim** button. |
+| Any message in a ticket channel | **Close Ticket** | The opener or staff | Asks for an optional reason, then closes the ticket like the **Close ticket** button. |
+| Any message in a closed ticket channel | **Reopen Ticket** | Staff | Same as the **Reopen** button. |
+| A member | **View Tickets** | Staff | Privately shows the member's linked account and their last 15 tickets, with links to the channels. |
+
+These options act on the ticket of the channel they are used in, so staff do not need to scroll back to the first message for its buttons. Used anywhere else, they explain that the channel is not a ticket. Every option is visible to everyone in Discord, but the server checks the linked account's role before it acts. To hide them from members, open **Server Settings → Integrations**, pick the bot and limit each option to the staff role.
+
 `/tickets` lists your tickets, or every open ticket for staff. On the website, users see their tickets under **Support Tickets** (`/tickets`) and staff see every ticket with answers and transcripts under **Discord Tickets** (`/admin-tickets`). Tickets are deleted with the account that opened them.
 
-Discord permissions never grant ticket staff powers: Claim, Reopen and the panel check the linked Rootminster account's role.
+Discord permissions never grant ticket staff powers: Claim, Reopen, View Tickets and the panel check the linked Rootminster account's role.
 
 ## Bundles and limits
 

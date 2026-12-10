@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDiscordTickets, parseTicketCategories, ticketOverwrites, transcriptText, updatesInPlace } from '../../server/lib/discord-tickets.js';
+import { TICKET_MESSAGE_COMMANDS, TICKET_USER_COMMANDS, createDiscordTickets, parseTicketCategories, ticketOverwrites, transcriptText, updatesInPlace } from '../../server/lib/discord-tickets.js';
 import { DEFAULT_TICKET_CATEGORIES } from '../../server/core/module-settings.js';
 
 const GUILD = '100000000000000001';
@@ -53,6 +53,9 @@ function fakeDb() {
       return { rows, rowCount: rows.length };
     }
     if (sql.includes('SET channel_deleted_at')) { byId().channel_deleted_at = new Date().toISOString(); return { rows: [], rowCount: 1 }; }
+    if (sql.startsWith('SELECT * FROM discord_tickets WHERE channel_id')) { const rows = tickets.filter((ticket) => ticket.channel_id === values[0] && ticket.status !== 'opening').slice(-1); return { rows, rowCount: rows.length }; }
+    if (sql.startsWith('SELECT * FROM discord_tickets WHERE discord_user_id')) { const rows = tickets.filter((ticket) => ticket.discord_user_id === values[0] && ticket.status !== 'opening').reverse(); return { rows, rowCount: rows.length }; }
+    if (sql.includes('FROM discord_accounts d JOIN users u')) { const rows = values[0] === USER_DISCORD ? [{ email: owner.email, role: owner.role, created_at: owner.created_date }] : []; return { rows, rowCount: rows.length }; }
     if (sql.startsWith('SELECT * FROM discord_tickets WHERE')) return { rows: [...tickets], rowCount: tickets.length };
     throw new Error(`Unexpected query: ${sql}`);
   };
@@ -241,6 +244,53 @@ test('the panel is staff-only and the wizard updates in place', async () => {
   assert.equal(updatesInPlace({ data: { custom_id: 'tk:cat' } }), true);
   assert.equal(updatesInPlace({ data: { custom_id: 'tk:open' } }), false);
   assert.equal(updatesInPlace({ data: { custom_id: 'rm:view:x' } }), false);
+});
+
+const messageCommand = (name, channel) => ({ type: 2, channel_id: channel, data: { type: 3, name, target_id: '500000000000000001' } });
+
+test('right-click message commands claim, close and reopen the ticket in that channel', async () => {
+  const { tickets, db } = setup();
+  await tickets.component(submitEvent('other', 'none'), owner, ownerIdentity);
+  const ticket = db.tickets[0];
+  const claim = messageCommand(TICKET_MESSAGE_COMMANDS.claim, ticket.channel_id);
+  assert.equal(tickets.isContextCommand(claim), true);
+  assert.equal(tickets.isContextCommand({ type: 2, data: { type: 1, name: 'Claim Ticket' } }), false);
+  await assert.rejects(tickets.contextCommand(claim, owner, ownerIdentity), /Only staff/);
+  assert.match((await tickets.contextCommand(claim, staffUser, staffIdentity)).content, /claimed ticket #1/);
+  assert.equal(ticket.claimed_by_id, staffUser.id);
+
+  const modal = await tickets.modal(messageCommand(TICKET_MESSAGE_COMMANDS.close, ticket.channel_id));
+  assert.equal(modal.type, 9);
+  assert.equal(modal.data.custom_id, `tk:closed:${ticket.id}`);
+  await tickets.component(closeEvent(ticket.id), owner, ownerIdentity);
+  await assert.rejects(tickets.modal(messageCommand(TICKET_MESSAGE_COMMANDS.close, ticket.channel_id)), /already closed/);
+
+  const reopen = messageCommand(TICKET_MESSAGE_COMMANDS.reopen, ticket.channel_id);
+  await assert.rejects(tickets.contextCommand(reopen, owner, ownerIdentity), /Only staff/);
+  await tickets.contextCommand(reopen, staffUser, staffIdentity);
+  assert.equal(ticket.status, 'open');
+});
+
+test('right-click commands outside a ticket channel explain where to use them', async () => {
+  const { tickets } = setup();
+  await assert.rejects(tickets.contextCommand(messageCommand(TICKET_MESSAGE_COMMANDS.claim, '400000000000000009'), staffUser, staffIdentity), /not a ticket/);
+  await assert.rejects(tickets.modal(messageCommand(TICKET_MESSAGE_COMMANDS.close, '400000000000000009')), /not a ticket/);
+  assert.equal(await tickets.modal({ type: 2, data: { type: 1, name: 'ticket' } }), null);
+});
+
+test('View Tickets on a member is staff-only and shows their account and tickets', async () => {
+  const { tickets } = setup();
+  await tickets.component(submitEvent('other', 'none'), owner, ownerIdentity);
+  const view = { type: 2, channel_id: '400000000000000001', data: { type: 2, name: TICKET_USER_COMMANDS.view, target_id: USER_DISCORD, resolved: { users: { [USER_DISCORD]: { username: 'owner_*' } } } } };
+  assert.equal(tickets.isContextCommand(view), true);
+  await assert.rejects(tickets.contextCommand(view, owner, ownerIdentity), /Only staff/);
+  const result = await tickets.contextCommand(view, staffUser, staffIdentity);
+  assert.match(result.content, /Tickets for owner\\_\\\*/);
+  assert.match(result.content, /owner@example\.com · user · joined 2026-01-01/);
+  assert.match(result.content, /#1 · Other · open · <#300000000000000001>/);
+  const unknown = await tickets.contextCommand({ ...view, data: { ...view.data, target_id: '200000000000000009', resolved: {} } }, staffUser, staffIdentity);
+  assert.match(unknown.content, /Not linked/);
+  assert.match(unknown.content, /No tickets/);
 });
 
 test('closed overwrites never grant the opener access', () => {

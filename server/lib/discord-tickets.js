@@ -20,6 +20,9 @@ const MANAGE_ROLES = 1n << 28n;
 const THREADS = (1n << 35n) | (1n << 36n) | (1n << 38n);
 const MEMBER = VIEW | SEND | EMBED | ATTACH | HISTORY;
 const READ_ONLY = VIEW | HISTORY;
+// Right-click (Apps) commands. Discord shows these names as typed.
+export const TICKET_MESSAGE_COMMANDS = { claim: 'Claim Ticket', close: 'Close Ticket', reopen: 'Reopen Ticket' };
+export const TICKET_USER_COMMANDS = { view: 'View Tickets' };
 const overwrite = (id, type, allow, deny = 0n) => ({ id, type, allow: String(allow), deny: String(deny) });
 
 // Open: hidden from everyone, visible to the opener, staff and the bot.
@@ -154,6 +157,18 @@ export function createDiscordTickets({ db, database, settings, api, botUserId, p
     return result.rows[0];
   }
 
+  // Context menu commands act on the ticket whose channel they were used in.
+  async function inChannel(channelId) {
+    if (!SNOWFLAKE.test(String(channelId || ''))) fail('Use this on a message inside a ticket channel.');
+    const result = await db.query("SELECT * FROM discord_tickets WHERE channel_id = $1 AND status <> 'opening' ORDER BY created_at DESC LIMIT 1", [channelId]);
+    if (!result.rowCount) fail('This channel is not a ticket. Use this on a message inside a ticket channel.');
+    return result.rows[0];
+  }
+
+  const closeModal = (id) => ({ type: 9, data: { custom_id: `tk:closed:${id}`, title: 'Close ticket', components: [
+    { type: 18, label: 'Reason (shown in the ticket)', component: { type: 4, custom_id: 'reason', style: 2, required: false, max_length: 500 } },
+  ] } });
+
   async function start() {
     const { categories } = await ticketSettings();
     return message('**Open a support ticket.** Choose what you need help with.', [row({
@@ -180,13 +195,14 @@ export function createDiscordTickets({ db, database, settings, api, botUserId, p
   // before the interaction is deferred. A blank form reveals nothing; its
   // submission re-checks the account.
   async function modal(interaction) {
+    if (interaction.type === 2 && interaction.data?.type === 3 && interaction.data?.name === TICKET_MESSAGE_COMMANDS.close) {
+      const ticket = await inChannel(interaction.channel_id);
+      if (ticket.status !== 'open') fail(`Ticket #${ticket.number} is already ${ticket.status}.`);
+      return closeModal(ticket.id);
+    }
     const [prefix, action, id] = String(interaction.data?.custom_id || '').split(':');
     if (prefix !== 'tk' || interaction.type !== 3) return null;
-    if (action === 'close' && UUID.test(id || '')) {
-      return { type: 9, data: { custom_id: `tk:closed:${id}`, title: 'Close ticket', components: [
-        { type: 18, label: 'Reason (shown in the ticket)', component: { type: 4, custom_id: 'reason', style: 2, required: false, max_length: 500 } },
-      ] } };
-    }
+    if (action === 'close' && UUID.test(id || '')) return closeModal(id);
     if (action !== 'sub') return null;
     const { categories } = await ticketSettings();
     const category = categories.find((item) => item.id === id);
@@ -352,6 +368,39 @@ export function createDiscordTickets({ db, database, settings, api, botUserId, p
     ]);
   }
 
+  // Staff: right-click a member → Apps → View Tickets.
+  async function userTickets(actor, discordUserId, target) {
+    if (!staff(actor)) fail('Only staff can view other members\' tickets.');
+    if (!SNOWFLAKE.test(String(discordUserId || ''))) fail('Discord did not say which member this is.');
+    const [account, result] = await Promise.all([
+      db.query('SELECT u.email, u.role, u.created_at FROM discord_accounts d JOIN users u ON u.id = d.user_id WHERE d.discord_user_id = $1', [discordUserId]),
+      db.query("SELECT * FROM discord_tickets WHERE discord_user_id = $1 AND status <> 'opening' ORDER BY created_at DESC LIMIT 15", [discordUserId]),
+    ]);
+    const linked = account.rows[0];
+    const site = await platformName();
+    const who = linked
+      ? `${site} account: ${safe(linked.email, 200)} · ${linked.role} · joined ${linked.created_at ? new Date(linked.created_at).toISOString().slice(0, 10) : 'unknown'}`
+      : `Not linked to a ${site} account.`;
+    const lines = result.rows.map((ticket) => `#${ticket.number} · ${safe(ticket.category_label, 60)}${ticket.subdomain ? ` · ${safe(ticket.subdomain, 80)}` : ''} · ${ticket.status}${ticket.channel_id && !ticket.channel_deleted_at ? ` · <#${ticket.channel_id}>` : ''}`);
+    const name = safe(target?.global_name || target?.username || 'This member', 80);
+    return message(`**Tickets for ${name}** (<@${discordUserId}>)\n${who}\n${lines.join('\n') || 'No tickets.'}`, [
+      row({ type: 2, style: 5, label: 'Open on dashboard', url: `${config.appUrl}/admin-tickets` }),
+    ]);
+  }
+
+  async function contextCommand(interaction, actor, identity) {
+    const name = interaction.data?.name;
+    if (interaction.data?.type === 2 && name === TICKET_USER_COMMANDS.view) return userTickets(actor, interaction.data?.target_id, interaction.data?.resolved?.users?.[interaction.data?.target_id]);
+    if (interaction.data?.type !== 3) fail('Unknown command.');
+    if (name === TICKET_MESSAGE_COMMANDS.claim) return claim(actor, identity, (await inChannel(interaction.channel_id)).id);
+    if (name === TICKET_MESSAGE_COMMANDS.reopen) return reopen(actor, identity, (await inChannel(interaction.channel_id)).id);
+    fail('Unknown command.');
+  }
+
+  const isContextCommand = (interaction) => interaction.type === 2 && (
+    (interaction.data?.type === 2 && Object.values(TICKET_USER_COMMANDS).includes(interaction.data?.name))
+    || (interaction.data?.type === 3 && Object.values(TICKET_MESSAGE_COMMANDS).includes(interaction.data?.name)));
+
   async function component(interaction, actor, identity) {
     const [prefix, action, id] = String(interaction.data?.custom_id || '').split(':');
     if (prefix !== 'tk') fail('This control is invalid.');
@@ -387,7 +436,7 @@ export function createDiscordTickets({ db, database, settings, api, botUserId, p
     return { deleted };
   }
 
-  return { start, modal, component, postPanel, list, ownedSubdomains, openingMessage, pruneClosedChannels };
+  return { start, modal, component, contextCommand, isContextCommand, postPanel, list, ownedSubdomains, openingMessage, pruneClosedChannels };
 }
 
 // Components that edit the ephemeral wizard message in place instead of
