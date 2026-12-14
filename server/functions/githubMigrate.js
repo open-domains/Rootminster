@@ -1,168 +1,42 @@
 import { createPlatformClientFromRequest } from '../lib/platform-client.js';
 import { giveDonorRole } from '../lib/discord-donor-role.js';
-import { findNamespaceConflict, syncOwnershipForNamespace } from '../lib/subdomain-ownership.js';
-import { getModuleConfig } from '../core/module-settings.js';
+import { pool, transaction } from '../core/database.js';
 import { config } from '../core/config.js';
 import { platformName } from '../lib/platform-name.js';
 import { domainsMigratedEmail, legacyDonorEmail } from '../../shared/email-templates.js';
-async function getAllDomainRecords() {
-    const github = await getModuleConfig('github_oauth');
-    const res = await fetch(github.registry_url, { headers: { 'User-Agent': 'OpenDomains-Platform' } });
-    if (!res.ok)
-        throw new Error('Failed to fetch domain index');
-    return res.json();
-}
-function extractRecords(record, proxied) {
-    const results = [];
-    if (!record)
-        return results;
-    if (record.CNAME) {
-        results.push({ type: 'CNAME', value: record.CNAME, proxied: proxied || false });
-    }
-    if (record.A) {
-        const addrs = Array.isArray(record.A) ? record.A : [record.A];
-        for (const v of addrs)
-            results.push({ type: 'A', value: v, proxied: proxied || false });
-    }
-    if (record.AAAA) {
-        const addrs = Array.isArray(record.AAAA) ? record.AAAA : [record.AAAA];
-        for (const v of addrs)
-            results.push({ type: 'AAAA', value: v, proxied: proxied || false });
-    }
-    if (record.TXT) {
-        const txts = Array.isArray(record.TXT) ? record.TXT : [record.TXT];
-        for (const v of txts)
-            results.push({ type: 'TXT', value: v, proxied: false });
-    }
-    if (record.MX) {
-        const mxs = Array.isArray(record.MX) ? record.MX : [record.MX];
-        for (const v of mxs)
-            results.push({ type: 'MX', value: v, proxied: false });
-    }
-    if (record.NS) {
-        const nss = Array.isArray(record.NS) ? record.NS : [record.NS];
-        for (const v of nss)
-            results.push({ type: 'NS', value: v, proxied: false });
-    }
-    return results;
-}
+import { claimLegacyEntries, findLegacyEntries, grantLegacyDonor, legacyRegistryStatus, linkedGithubId } from '../lib/legacy-registry.js';
+
+// Self-service migration from the legacy GitHub registry. Matches the caller's
+// linked GitHub account by its numeric ID, then their account email.
 export default async function (req) {
     const platform = createPlatformClientFromRequest(req);
     const user = await platform.auth.me();
     if (!user)
         return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    const normalizedEmail = user.email.toLowerCase().trim();
-    const allRecords = await getAllDomainRecords();
-    const matched = allRecords
-        .filter(data => {
-        if (!data.subdomain || data.subdomain.startsWith('*.'))
-            return false;
-        return data.owner?.email?.toLowerCase().trim() === normalizedEmail;
-    })
-        .map(data => ({ filename: `${data.subdomain}.${data.domain}.json`, data }));
-    if (matched.length === 0) {
-        return Response.json({ found: 0, imported: 0, skipped: 0, details: [], message: 'No domains found for your email in the old system.' });
+    const db = { query: (text, values) => pool.query(text, values), transaction };
+    if (!(await legacyRegistryStatus(db)).entries) {
+        return Response.json({ error: 'The legacy registry has not been imported yet. Please ask staff on Discord.' }, { status: 503 });
     }
-    const hasNSUpfront = matched.some(({ data }) => data.record?.NS);
-    if (hasNSUpfront && !user.ns_unlocked) {
-        await platform.asServiceRole.entities.User.update(user.id, { legacy_donor: true, ns_unlocked: true });
-        await giveDonorRole(user.id);
+    const githubId = await linkedGithubId(db, user.id);
+    const matched = await findLegacyEntries(db, { githubIds: [githubId], emails: [user.email] });
+    if (matched.length === 0) {
+        return Response.json({
+            found: 0, imported: 0, skipped: 0, details: [],
+            message: githubId ? 'No domains found for your GitHub account or email in the old system.' : 'No domains found for your email in the old system. Link your GitHub account in Settings and try again.',
+        });
+    }
+    const { imported, skipped, details, donor_eligible } = await claimLegacyEntries(platform, user, matched);
+    const donorGranted = donor_eligible && await grantLegacyDonor(platform, user, { giveDonorRole });
+    if (donorGranted) {
         await platform.asServiceRole.integrations.Core.SendEmail({
             to: user.email,
             ...legacyDonorEmail({ platform: await platformName(), appUrl: config.appUrl, fromMigration: true }),
         });
     }
-    const domains = await platform.asServiceRole.entities.Domain.filter({ status: 'active' });
-    const domainMap = {};
-    for (const d of domains)
-        domainMap[d.name] = d;
-    let imported = 0;
-    let skipped = 0;
-    const details = [];
-    for (const { data } of matched) {
-        const subdomain = data.subdomain;
-        const rootDomain = data.domain;
-        const fullName = `${subdomain}.${rootDomain}`;
-        const domain = domainMap[rootDomain];
-        if (!domain) {
-            details.push({ full_name: fullName, status: 'skipped', reason: `Domain ${rootDomain} not on this platform` });
-            skipped++;
-            continue;
-        }
-        const records = extractRecords(data.record, data.proxied);
-        if (records.length === 0) {
-            details.push({ full_name: fullName, status: 'skipped', reason: 'No supported record types found' });
-            skipped++;
-            continue;
-        }
-        // The legacy registry is keyed by email alone, so never let it claim a name, parent or
-        // child that another account already holds here.
-        const conflict = await findNamespaceConflict(platform.asServiceRole.entities, user, fullName, { zoneName: rootDomain });
-        if (conflict) {
-            details.push({ full_name: fullName, status: 'skipped', reason: 'Owned by another account' });
-            skipped++;
-            continue;
-        }
-        let shouldSyncOwnership = false;
-        for (const rec of records) {
-            const existingRecs = await platform.asServiceRole.entities.DnsRecord.filter({
-                name: fullName,
-                record_type: rec.type,
-                zone_id: domain.zone_id
-            });
-            const exactMatch = existingRecs.find(r => r.content === rec.value);
-            const anyMatch = existingRecs.length > 0 ? existingRecs[0] : null;
-            const dnsRecord = exactMatch || anyMatch;
-            if (dnsRecord) {
-                if (dnsRecord.managed && dnsRecord.owner_email) {
-                    const sameOwner = dnsRecord.owner_id === user.id || dnsRecord.owner_email === user.email;
-                    if (sameOwner)
-                        shouldSyncOwnership = true;
-                    details.push({ full_name: fullName, type: rec.type, status: 'skipped', reason: 'Already managed' });
-                    skipped++;
-                    continue;
-                }
-                await platform.asServiceRole.entities.DnsRecord.update(dnsRecord.id, {
-                    managed: true,
-                    owner_email: user.email,
-                    owner_id: user.id,
-                    status: 'active'
-                });
-                shouldSyncOwnership = true;
-            }
-            else {
-                await platform.asServiceRole.entities.DnsRecord.create({
-                    zone_id: domain.zone_id,
-                    zone_name: rootDomain,
-                    record_type: rec.type,
-                    name: fullName,
-                    subdomain,
-                    content: rec.value,
-                    proxied: rec.proxied,
-                    ttl: 3600,
-                    managed: true,
-                    owner_email: user.email,
-                    owner_id: user.id,
-                    status: 'active',
-                    last_synced: new Date().toISOString()
-                });
-                shouldSyncOwnership = true;
-            }
-            details.push({ full_name: fullName, type: rec.type, value: rec.value, status: 'imported' });
-            imported++;
-        }
-        if (shouldSyncOwnership) {
-            await syncOwnershipForNamespace(platform, {
-                owner: user,
-                fullName,
-                zone: { name: rootDomain, zone_id: domain.zone_id },
-            });
-        }
-    }
     await platform.asServiceRole.entities.AuditLog.create({
         actor_email: user.email, actor_role: user.role || 'user',
         action: 'github_migration', entity_type: 'DnsRecord',
-        description: `GitHub migration: ${imported} records claimed, ${skipped} skipped`
+        description: `GitHub migration: ${imported} records claimed, ${skipped} skipped (matched by ${[...new Set(matched.map(entry => entry.matched_by))].join(', ')})`
     });
     if (imported > 0) {
         const importedDomains = details.filter(d => d.status === 'imported');
@@ -185,7 +59,7 @@ export default async function (req) {
                                 { name: 'User', value: `${user.full_name || ''} (${user.email})`, inline: true },
                                 { name: 'Records Claimed', value: `${imported}`, inline: true },
                                 { name: 'Records Skipped', value: `${skipped}`, inline: true },
-                                { name: 'Legacy Donor Granted', value: hasNSUpfront ? 'Yes ✦' : 'No', inline: true },
+                                { name: 'Legacy Donor Granted', value: donorGranted ? 'Yes ✦' : 'No', inline: true },
                                 { name: 'Domains', value: domainListText || '—', inline: false }
                             ],
                             timestamp: new Date().toISOString()
@@ -194,5 +68,5 @@ export default async function (req) {
             });
         }
     }
-    return Response.json({ found: matched.length, imported, skipped, details });
+    return Response.json({ found: matched.length, imported, skipped, details, legacy_granted: Boolean(donorGranted) });
 }

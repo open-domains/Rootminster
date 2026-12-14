@@ -37,10 +37,10 @@ export default function AdminMigrateModal({ open, onClose, onSuccess }) {
     : users;
 
   const handleMigrate = async () => {
-    if (!githubEmail.trim() || !selectedUser) return;
+    if (!selectedUser) return;
     setLoading(true);
     const res = await rootminster.functions.invoke('adminMigrateDomains', {
-      github_email: githubEmail.trim(),
+      github: githubEmail.trim(),
       target_user_id: selectedUser.id
     });
     const data = res.data;
@@ -77,15 +77,15 @@ export default function AdminMigrateModal({ open, onClose, onSuccess }) {
           <div className="space-y-5">
             {/* GitHub email */}
             <div className="space-y-1.5">
-              <Label className="text-slate-300 text-xs">GitHub Registration Email</Label>
+              <Label className="text-slate-300 text-xs">Old Registry Email or GitHub Username</Label>
               <Input
-                type="email"
-                placeholder="user@example.com"
+                type="text"
+                placeholder="user@example.com or octocat"
                 value={githubEmail}
                 onChange={e => setGithubEmail(e.target.value)}
                 className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
               />
-              <p className="text-xs text-slate-500">Email used in the open-domains/register GitHub repository.</p>
+              <p className="text-xs text-slate-500">Optional when the user has linked GitHub: their linked account is always matched by its GitHub ID.</p>
             </div>
 
             {/* User picker */}
@@ -133,7 +133,7 @@ export default function AdminMigrateModal({ open, onClose, onSuccess }) {
 
             <div className="flex justify-end gap-2 pt-1">
               <Button variant="ghost" onClick={handleClose} className="text-slate-400 hover:text-white">Cancel</Button>
-              <Button onClick={handleMigrate} disabled={loading || !githubEmail.trim() || !selectedUser}
+              <Button onClick={handleMigrate} disabled={loading || !selectedUser}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
                 {loading
                   ? <><Loader2 size={14} className="animate-spin" /> Migrating…</>

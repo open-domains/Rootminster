@@ -197,9 +197,11 @@ export const MODULE_DEFINITIONS = Object.freeze({
     fields: [
       { key: 'client_id', label: 'Client ID', type: 'text', required: true },
       { key: 'client_secret', label: 'Client secret', type: 'secret', required: true },
-      { key: 'registry_url', label: 'Migration registry URL', type: 'url' },
+      { key: 'registry_url', label: 'Migration registry URL', type: 'url', description: 'The legacy registry index with each domain file and its owner email.' },
+      { key: 'registry_repo', label: 'Legacy registry repository', type: 'text', description: 'owner/name of the old GitHub registry. Its merged pull requests tie each domain to the GitHub account that asked for it.' },
+      { key: 'registry_token', label: 'GitHub token for the legacy registry', type: 'secret', description: 'Optional. A read-only token (no scopes needed for a public repository) used when syncing to read pull request authors. Without it, a sync keeps owner emails only.' },
     ],
-    env: () => ({ enabled: Boolean(config.githubClientId && config.githubClientSecret), client_id: config.githubClientId, client_secret: config.githubClientSecret, registry_url: config.githubRegistryUrl }),
+    env: () => ({ enabled: Boolean(config.githubClientId && config.githubClientSecret), client_id: config.githubClientId, client_secret: config.githubClientSecret, registry_url: config.githubRegistryUrl, registry_repo: process.env.GITHUB_REGISTRY_REPO || 'open-domains/register', registry_token: process.env.GITHUB_REGISTRY_TOKEN || '' }),
   },
   discord_oauth: {
     name: 'Discord OAuth', description: 'Allow users to register, sign in and link their account with Discord.', defaultEnabled: false,
