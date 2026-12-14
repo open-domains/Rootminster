@@ -42,4 +42,5 @@ export const CONTENT_ROUTES = [
   { path: '/blog/understanding-ssl-certificates', load: () => import('@/pages/blog/UnderstandingSsl') },
   { path: '/blog/beginners-guide-to-web-hosting', load: () => import('@/pages/blog/BeginnersGuideHosting') },
   { path: '/blog/top-tools-for-managing-domains', load: () => import('@/pages/blog/TopDomainTools') },
+  { path: '/tools/subdomain-checker', load: () => import('@/pages/tools/SubdomainChecker') },
 ];

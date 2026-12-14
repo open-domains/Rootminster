@@ -64,7 +64,7 @@ export default function GuidesIndex() {
 
         <div className="mt-6 bg-gradient-to-br from-indigo-600/20 to-purple-600/10 border border-indigo-500/30 rounded-2xl p-8 text-center">
           <h2 className="text-2xl font-bold text-white mb-3">Ready to get your free subdomain?</h2>
-          <p className="text-slate-400 mb-6">Put your new DNS knowledge to work. Request a free subdomain backed by Cloudflare.</p>
+          <p className="text-slate-400 mb-6">Put your new DNS knowledge to work. Request a free subdomain backed by Cloudflare, or first see which names are free with our <Link to="/tools/subdomain-checker" className="text-indigo-300 hover:underline">Subdomain Checker</Link>.</p>
           <Link to="/dashboard">
             <button className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-lg font-semibold transition-colors">
               Request a Subdomain

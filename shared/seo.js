@@ -16,6 +16,7 @@ export const SEO_ROUTES = {
   // Showcase and RDAP stay out of search (and ad-free) until they hold real content.
   '/showcase': { title: 'Showcase', description: 'Browse projects people have built and hosted on free Open Domains subdomains, each one reviewed by our team.', noindex: true },
   '/rdap': { title: 'RDAP lookup', description: 'Look up public registration and delegation information for domains using the Open Domains RDAP utility.', noindex: true },
+  '/tools/subdomain-checker': { title: 'Subdomain checker', description: 'Check whether a free subdomain name is available on every Open Domains root domain at once, with no account needed, and see what each result means.', updated: '2026-12-14' },
   '/activate': { title: 'Activate a code', description: 'Redeem an activation code to unlock Open Domains account features securely from the official Open Domains site.', noindex: true },
   '/api-docs': { title: 'API documentation', description: 'Build against the Open Domains API for requests, DNS records, analytics, dynamic DNS, and account data.' },
   '/guides': { title: 'DNS and hosting guides', description: 'Practical guides for DNS basics, records, hosting providers, SSL, and troubleshooting common domain issues.' },
