@@ -220,8 +220,10 @@ export const MODULE_DEFINITIONS = Object.freeze({
       { key: 'public_key', label: 'Public key', type: 'secret', required: true },
       { key: 'bot_token', label: 'Bot token', type: 'secret', required: true },
       { key: 'guild_id', label: 'Development guild ID', type: 'text' },
+      { key: 'donor_role_id', label: 'Donor role ID', type: 'text', description: 'Optional. Donors, including legacy donors, get this role when they donate, when they link Discord, and when you press Sync Donor Roles. The bot needs Manage Roles, and its own role must sit above this one.' },
+      { key: 'donor_guild_id', label: 'Donor role server ID', type: 'text', description: 'The server that has the donor role. Leave blank to use the development guild ID.' },
     ],
-    env: () => ({ enabled: config.discordBot.enabled, application_id: config.discordBot.applicationId, public_key: config.discordBot.publicKey, bot_token: config.discordBot.token, guild_id: config.discordBot.guildId }),
+    env: () => ({ enabled: config.discordBot.enabled, application_id: config.discordBot.applicationId, public_key: config.discordBot.publicKey, bot_token: config.discordBot.token, guild_id: config.discordBot.guildId, donor_role_id: process.env.DISCORD_DONOR_ROLE_ID || '', donor_guild_id: process.env.DISCORD_DONOR_GUILD_ID || '' }),
   },
   discord_tickets: {
     name: 'Discord tickets', description: 'Support tickets in Discord with intake questions and subdomain selection from the linked Rootminster account. Needs the Discord bot module.', defaultEnabled: false,
@@ -376,6 +378,10 @@ export async function saveModule(id, input, actor, { importEnvironment = false }
     if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw Object.assign(new Error('Deploy runner URL must be an http or https address'), { status: 400 });
     if (decryptSettingSecret(output.shared_secret).length < 32) throw Object.assign(new Error('Runner shared secret must be at least 32 characters'), { status: 400 });
   }
+  if (id === 'discord') {
+    const { validateDonorRoleSettings } = await import('../lib/discord-donor-role.js');
+    validateDonorRoleSettings(output);
+  }
   if (id === 'social_signup_only' && output.enabled) {
     const { configuredSocialProviders } = await import('../lib/signup-policy.js');
     if (!(await configuredSocialProviders({ fresh: true })).length) throw Object.assign(new Error('Set up the Google, GitHub or Discord OAuth module before turning on social-only sign-ups'), { status: 400 });
@@ -423,6 +429,21 @@ export async function registerModuleSettingsRoutes(app) {
     const [{ pool }, { inactivitySettings, listInactiveAccountNotices }] = await Promise.all([import('./database.js'), import('../lib/inactive-accounts.js')]);
     const settings = inactivitySettings(await getModuleConfig('inactive_accounts', { fresh: true }));
     return { settings, notices: await listInactiveAccountNotices(pool, settings) };
+  });
+
+  app.post('/api/admin/modules/discord/sync-donor-roles', { config: { rateLimit: { max: 3, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const { authenticateRequest } = await import('../routes/auth.js');
+    const actor = await authenticateRequest(request);
+    if (!actor || actor.role !== 'admin') return reply.code(403).send({ error: 'Forbidden' });
+    const { donorRoles } = await import('../lib/discord-donor-role.js');
+    try {
+      const summary = await donorRoles.syncAll();
+      await store.create('AuditLog', { actor_email: actor.email, actor_role: actor.role, action: 'discord_donor_roles_synced', entity_type: 'PlatformSettings', description: `Synced the Discord donor role: ${summary.assigned} assigned, ${summary.not_in_server} not in the server, ${summary.failed} failed, of ${summary.donors} linked donors` }, actor).catch(() => {});
+      return { success: true, ...summary };
+    } catch (error) {
+      if (!error.status) request.log.error({ err: error }, 'Discord donor role sync failed');
+      return reply.code(error.status || 500).send({ error: error.status ? error.message : 'Could not sync donor roles', ...(error.summary || {}) });
+    }
   });
 
   app.post('/api/admin/modules/inactive_accounts/test-email', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (request, reply) => {

@@ -1,4 +1,5 @@
 import { createPlatformClientFromRequest } from '../lib/platform-client.js';
+import { giveDonorRole } from '../lib/discord-donor-role.js';
 import { syncOwnershipForNamespace } from '../lib/subdomain-ownership.js';
 const INDEX_URL = 'https://raw.githubusercontent.com/open-domains/raw/refs/heads/main/scripts/raw/index.json';
 async function getAllDomainRecords() {
@@ -71,6 +72,7 @@ export default async function (req) {
     const hasNS = matched.some(({ data }) => data.record?.NS);
     if (hasNS && !targetUser.ns_unlocked) {
         await platform.asServiceRole.entities.User.update(targetUser.id, { legacy_donor: true, ns_unlocked: true });
+        await giveDonorRole(targetUser.id);
     }
     const domains = await platform.asServiceRole.entities.Domain.filter({ status: 'active' });
     const domainMap = {};

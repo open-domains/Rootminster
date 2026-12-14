@@ -12,6 +12,7 @@ import { findIdentity, IdentityError, linkIdentity, listIdentities, rememberIden
 import { platformName } from '../lib/platform-name.js';
 import { passwordSignupAllowed } from '../lib/signup-policy.js';
 import { sendPasswordReset } from '../lib/password-reset.js';
+import { giveDonorRole } from '../lib/discord-donor-role.js';
 import { verificationEmail } from '../../shared/email-templates.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -229,6 +230,7 @@ async function completeLink(name, saved, profile, request, reply) {
     throw error;
   }
   await auditIdentity(user, 'identity_linked', name, request);
+  if (name === 'discord') await giveDonorRole(user.id, request.log);
   return linkResult(reply, { linked: name });
 }
 

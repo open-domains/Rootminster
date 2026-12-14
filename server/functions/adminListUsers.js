@@ -1,6 +1,7 @@
 import { createPlatformClientFromRequest } from '../lib/platform-client.js';
 import { pool } from '../core/database.js';
 import { deleteUserAccounts } from '../lib/admin-user-deletion.js';
+import { giveDonorRole } from '../lib/discord-donor-role.js';
 const ADMIN_USER_FIELDS = new Set(['full_name', 'role', 'status', 'ns_unlocked', 'legacy_donor', 'disable_email_notifications']);
 export default async function (req) {
     const platform = createPlatformClientFromRequest(req);
@@ -48,6 +49,8 @@ export default async function (req) {
             const apiTokens = await platform.asServiceRole.entities.ApiToken.filter({ user_id });
             await Promise.all(apiTokens.filter((token) => token.revoked !== true).map((token) => platform.asServiceRole.entities.ApiToken.update(token.id, { revoked: true, revoked_at: new Date().toISOString(), revoked_by: actor.email })));
         }
+        if (clean.legacy_donor === true && !before.legacy_donor)
+            await giveDonorRole(user_id);
         const { totp_secret: _secret, ...safeUser } = updated;
         return Response.json({ user: safeUser });
     }

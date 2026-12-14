@@ -1,4 +1,5 @@
 import { createPlatformClientFromRequest } from '../lib/platform-client.js';
+import { giveDonorRole } from '../lib/discord-donor-role.js';
 import { findNamespaceConflict, syncOwnershipForNamespace } from '../lib/subdomain-ownership.js';
 import { getModuleConfig } from '../core/module-settings.js';
 import { config } from '../core/config.js';
@@ -65,6 +66,7 @@ export default async function (req) {
     const hasNSUpfront = matched.some(({ data }) => data.record?.NS);
     if (hasNSUpfront && !user.ns_unlocked) {
         await platform.asServiceRole.entities.User.update(user.id, { legacy_donor: true, ns_unlocked: true });
+        await giveDonorRole(user.id);
         await platform.asServiceRole.integrations.Core.SendEmail({
             to: user.email,
             ...legacyDonorEmail({ platform: await platformName(), appUrl: config.appUrl, fromMigration: true }),
