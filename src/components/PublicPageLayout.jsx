@@ -88,7 +88,8 @@ export function PublicFooter() {
             <div className="space-y-2">
               <Link to="/guides" className="block text-muted-foreground hover:text-foreground text-xs transition-colors">{t('footer.allGuides')}</Link>
               <Link to="/blog" className="block text-muted-foreground hover:text-foreground text-xs transition-colors">{t('nav.blog')}</Link>
-              <Link to="/showcase" className="block text-muted-foreground hover:text-foreground text-xs transition-colors">{t('footer.showcase')}</Link>
+              {/* Showcase stays unlinked until it has listings. */}
+              <Link to="/tools/subdomain-checker" className="block text-muted-foreground hover:text-foreground text-xs transition-colors">{t('footer.subdomainChecker')}</Link>
               <Link to="/guides/dns-basics/what-is-dns" className="block text-muted-foreground hover:text-foreground text-xs transition-colors">{t('footer.whatIsDns')}</Link>
             </div>
           </div>

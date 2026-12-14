@@ -24,7 +24,7 @@ export function applyAppearance({ style, mode }, prefersDark, root) {
   return resolvedMode;
 }
 export function getBrowserAppearance() {
-  try { return readAppearance(window.localStorage); }
+  try { return readAppearance(typeof window === 'undefined' ? null : window.localStorage); }
   catch { return readAppearance(null); }
 }
 export function initializeAppearance() {

@@ -17,6 +17,10 @@ import AppErrorBoundary from '@/components/AppErrorBoundary';
 import CookieConsentManager from '@/components/CookieConsentManager';
 import SeoManager from '@/components/SeoManager';
 import { lazyWithReload as lazy } from '@/lib/lazyWithReload';
+import { CONTENT_ROUTES } from '@/content-routes';
+import { PrerenderedFallback } from '@/lib/prerender-snapshot';
+
+const CONTENT_PAGES = CONTENT_ROUTES.map(({ path, load }) => ({ path, Page: lazy(load) }));
 
 const PageNotFound = lazy(() => import('./lib/PageNotFound'));
 
@@ -29,13 +33,7 @@ const VerifyEmail = lazy(() => import('@/pages/VerifyEmail'));
 const Setup = lazy(() => import('@/pages/Setup'));
 
 // Public pages (no layout)
-const Landing = lazy(() => import('@/pages/Landing'));
-const HowItWorks = lazy(() => import('@/pages/HowItWorks'));
-const FAQ = lazy(() => import('@/pages/FAQ'));
-const About = lazy(() => import('@/pages/About'));
 const Contact = lazy(() => import('@/pages/Contact'));
-const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
-const CookiePolicy = lazy(() => import('@/pages/CookiePolicy'));
 const TermsOfService = lazy(() => import('@/pages/TermsOfService'));
 const ReportAbuse = lazy(() => import('@/pages/ReportAbuse'));
 const AbuseReportStatus = lazy(() => import('@/pages/AbuseReportStatus'));
@@ -43,49 +41,6 @@ const Showcase = lazy(() => import('@/pages/Showcase'));
 const RdapLookup = lazy(() => import('@/pages/RdapLookup'));
 const Activate = lazy(() => import('@/pages/Activate'));
 const ApiDocs = lazy(() => import('@/pages/ApiDocs'));
-
-// Guides & Blog
-const GuidesIndex = lazy(() => import('@/pages/GuidesIndex'));
-const BlogIndex = lazy(() => import('@/pages/BlogIndex'));
-// DNS Basics guides
-const WhatIsDns = lazy(() => import('@/pages/guides/WhatIsDns'));
-const WhatIsNameserver = lazy(() => import('@/pages/guides/WhatIsNameserver'));
-const DnsPropagation = lazy(() => import('@/pages/guides/DnsPropagation'));
-// DNS Record Types guides
-const ARecord = lazy(() => import('@/pages/guides/ARecord'));
-const AaaaRecord = lazy(() => import('@/pages/guides/AaaaRecord'));
-const CnameRecord = lazy(() => import('@/pages/guides/CnameRecord'));
-const MxRecord = lazy(() => import('@/pages/guides/MxRecord'));
-const TxtRecord = lazy(() => import('@/pages/guides/TxtRecord'));
-const NsRecord = lazy(() => import('@/pages/guides/NsRecord'));
-const SrvRecord = lazy(() => import('@/pages/guides/SrvRecord'));
-// Domain Management guides
-const PointDomainToServer = lazy(() => import('@/pages/guides/PointDomainToServer'));
-const ConnectToCloudflare = lazy(() => import('@/pages/guides/ConnectToCloudflare'));
-const SubdomainsExplained = lazy(() => import('@/pages/guides/SubdomainsExplained'));
-const WildcardDns = lazy(() => import('@/pages/guides/WildcardDns'));
-// Hosting Providers guides
-const CloudflarePages = lazy(() => import('@/pages/guides/CloudflarePages'));
-const Vercel = lazy(() => import('@/pages/guides/Vercel'));
-const Netlify = lazy(() => import('@/pages/guides/Netlify'));
-const GithubPages = lazy(() => import('@/pages/guides/GithubPages'));
-const VpsNginx = lazy(() => import('@/pages/guides/VpsNginx'));
-// Troubleshooting guides
-const DnsNotResolving = lazy(() => import('@/pages/guides/DnsNotResolving'));
-const SslIssues = lazy(() => import('@/pages/guides/SslIssues'));
-const CloudflareProxyProblems = lazy(() => import('@/pages/guides/CloudflareProxyProblems'));
-const IncorrectRecords = lazy(() => import('@/pages/guides/IncorrectRecords'));
-// Blog posts
-const SetupWebsiteForFree = lazy(() => import('@/pages/blog/SetupWebsiteForFree'));
-const BestFreeHosting = lazy(() => import('@/pages/blog/BestFreeHosting'));
-const CommonDnsMistakes = lazy(() => import('@/pages/blog/CommonDnsMistakes'));
-const CloudflareProTips = lazy(() => import('@/pages/blog/CloudflareProTips'));
-const WhatIsSubdomain = lazy(() => import('@/pages/blog/WhatIsSubdomain'));
-const FreeVsPaidHosting = lazy(() => import('@/pages/blog/FreeVsPaidHosting'));
-const HowToSecureDomain = lazy(() => import('@/pages/blog/HowToSecureDomain'));
-const UnderstandingSsl = lazy(() => import('@/pages/blog/UnderstandingSsl'));
-const BeginnersGuideHosting = lazy(() => import('@/pages/blog/BeginnersGuideHosting'));
-const TopDomainTools = lazy(() => import('@/pages/blog/TopDomainTools'));
 
 // User pages
 const UserDashboard = lazy(() => import('@/pages/UserDashboard'));
@@ -128,14 +83,8 @@ const AuthenticatedApp = () => {
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/discord-link" element={<DiscordLink />} />
 
-      {/* Public routes (no auth required, no layout) */}
-      <Route path="/" element={<Landing />} />
-      <Route path="/how-it-works" element={<HowItWorks />} />
-      <Route path="/faq" element={<FAQ />} />
-      <Route path="/about" element={<About />} />
+      {/* Other public routes (no auth required, no layout) */}
       <Route path="/contact" element={<Contact />} />
-      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-      <Route path="/cookie-policy" element={<CookiePolicy />} />
       <Route path="/terms-of-service" element={<TermsOfService />} />
       <Route path="/report-abuse" element={<ReportAbuse />} />
       <Route path="/report-abuse/status/:token" element={<AbuseReportStatus />} />
@@ -144,44 +93,8 @@ const AuthenticatedApp = () => {
       <Route path="/activate" element={<Activate />} />
       <Route path="/api-docs" element={<ApiDocs />} />
 
-      {/* Guides */}
-      <Route path="/guides" element={<GuidesIndex />} />
-      <Route path="/guides/dns-basics/what-is-dns" element={<WhatIsDns />} />
-      <Route path="/guides/dns-basics/what-is-a-nameserver" element={<WhatIsNameserver />} />
-      <Route path="/guides/dns-basics/dns-propagation" element={<DnsPropagation />} />
-      <Route path="/guides/dns-record-types/a-record" element={<ARecord />} />
-      <Route path="/guides/dns-record-types/aaaa-record" element={<AaaaRecord />} />
-      <Route path="/guides/dns-record-types/cname-record" element={<CnameRecord />} />
-      <Route path="/guides/dns-record-types/mx-record" element={<MxRecord />} />
-      <Route path="/guides/dns-record-types/txt-record" element={<TxtRecord />} />
-      <Route path="/guides/dns-record-types/ns-record" element={<NsRecord />} />
-      <Route path="/guides/dns-record-types/srv-record" element={<SrvRecord />} />
-      <Route path="/guides/domain-management/point-domain-to-server" element={<PointDomainToServer />} />
-      <Route path="/guides/domain-management/connect-to-cloudflare" element={<ConnectToCloudflare />} />
-      <Route path="/guides/domain-management/subdomains-explained" element={<SubdomainsExplained />} />
-      <Route path="/guides/domain-management/wildcard-dns" element={<WildcardDns />} />
-      <Route path="/guides/hosting-providers/cloudflare-pages" element={<CloudflarePages />} />
-      <Route path="/guides/hosting-providers/vercel" element={<Vercel />} />
-      <Route path="/guides/hosting-providers/netlify" element={<Netlify />} />
-      <Route path="/guides/hosting-providers/github-pages" element={<GithubPages />} />
-      <Route path="/guides/hosting-providers/vps-nginx" element={<VpsNginx />} />
-      <Route path="/guides/troubleshooting/dns-not-resolving" element={<DnsNotResolving />} />
-      <Route path="/guides/troubleshooting/ssl-issues" element={<SslIssues />} />
-      <Route path="/guides/troubleshooting/cloudflare-proxy-problems" element={<CloudflareProxyProblems />} />
-      <Route path="/guides/troubleshooting/incorrect-records" element={<IncorrectRecords />} />
-
-      {/* Blog */}
-      <Route path="/blog" element={<BlogIndex />} />
-      <Route path="/blog/how-to-set-up-a-website-for-free" element={<SetupWebsiteForFree />} />
-      <Route path="/blog/best-free-hosting-providers-2026" element={<BestFreeHosting />} />
-      <Route path="/blog/common-dns-mistakes-beginners-make" element={<CommonDnsMistakes />} />
-      <Route path="/blog/how-to-use-cloudflare-like-a-pro" element={<CloudflareProTips />} />
-      <Route path="/blog/what-is-a-subdomain-and-why-use-one" element={<WhatIsSubdomain />} />
-      <Route path="/blog/free-vs-paid-hosting" element={<FreeVsPaidHosting />} />
-      <Route path="/blog/how-to-secure-your-domain" element={<HowToSecureDomain />} />
-      <Route path="/blog/understanding-ssl-certificates" element={<UnderstandingSsl />} />
-      <Route path="/blog/beginners-guide-to-web-hosting" element={<BeginnersGuideHosting />} />
-      <Route path="/blog/top-tools-for-managing-domains" element={<TopDomainTools />} />
+      {/* Homepage, guides, blog, About, FAQ and legal pages (pre-rendered) */}
+      {CONTENT_PAGES.map(({ path, Page }) => <Route key={path} path={path} element={<Page />} />)}
 
       {/* Authenticated routes with sidebar layout */}
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
@@ -249,7 +162,7 @@ function App() {
           <AppErrorBoundary>
             <BrandRuntime>
               <SetupGate>
-                <Suspense fallback={<div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">Loading…</div>}>
+                <Suspense fallback={<PrerenderedFallback><div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">Loading…</div></PrerenderedFallback>}>
                   <AuthenticatedApp />
                 </Suspense>
               </SetupGate>

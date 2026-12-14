@@ -16,6 +16,7 @@ export const SEO_ROUTES = {
   // Showcase and RDAP stay out of search (and ad-free) until they hold real content.
   '/showcase': { title: 'Showcase', description: 'Browse projects people have built and hosted on free Open Domains subdomains, each one reviewed by our team.', noindex: true },
   '/rdap': { title: 'RDAP lookup', description: 'Look up public registration and delegation information for domains using the Open Domains RDAP utility.', noindex: true },
+  '/tools/subdomain-checker': { title: 'Subdomain checker', description: 'Check whether a free subdomain name is available on every Open Domains root domain at once, with no account needed, and see what each result means.', updated: '2026-12-14' },
   '/activate': { title: 'Activate a code', description: 'Redeem an activation code to unlock Open Domains account features securely from the official Open Domains site.', noindex: true },
   '/api-docs': { title: 'API documentation', description: 'Build against the Open Domains API for requests, DNS records, analytics, dynamic DNS, and account data.' },
   '/guides': { title: 'DNS and hosting guides', description: 'Practical guides for DNS basics, records, hosting providers, SSL, and troubleshooting common domain issues.' },
@@ -31,7 +32,7 @@ export const SEO_ROUTES = {
   '/guides/dns-record-types/srv-record': { title: 'SRV records guide', description: 'Publish SRV records for services that need priority, weight, port, and target information.' },
   '/guides/domain-management/point-domain-to-server': { title: 'Point a domain to a server', description: 'Connect a domain or subdomain to a VPS or hosting server using DNS records.' },
   '/guides/domain-management/connect-to-cloudflare': { title: 'Connect a domain to Cloudflare', description: 'Use Cloudflare with Open Domains and understand proxying, records, and nameserver setup.' },
-  '/guides/domain-management/subdomains-explained': { title: 'Subdomains explained', description: 'Learn how subdomains work and when to use them for apps, services, staging, and documentation.', updated: '2026-12-14' },
+  '/guides/domain-management/subdomains-explained': { title: 'Subdomains explained', description: 'Learn how subdomains work and when to use them for apps, services, staging, and documentation.', updated: '2026-12-14', changeNote: 'Changed the example subdomain to one of our own root domains.' },
   '/guides/domain-management/wildcard-dns': { title: 'Wildcard DNS guide', description: 'Understand wildcard records, where they help, and when explicit records are safer.' },
   '/guides/hosting-providers/cloudflare-pages': { title: 'Cloudflare Pages DNS setup', description: 'Connect an Open Domains hostname to Cloudflare Pages with the right DNS records.' },
   '/guides/hosting-providers/vercel': { title: 'Vercel DNS setup', description: 'Connect your Open Domains hostname to Vercel and avoid common CNAME and apex mistakes.' },
@@ -43,11 +44,11 @@ export const SEO_ROUTES = {
   '/guides/troubleshooting/cloudflare-proxy-problems': { title: 'Cloudflare proxy troubleshooting', description: 'Fix common orange-cloud proxy issues, SSL modes, origin errors, and record conflicts.' },
   '/guides/troubleshooting/incorrect-records': { title: 'Fix incorrect DNS records', description: 'Find and correct bad DNS values, duplicate records, and incompatible CNAME setups.' },
   '/blog': { title: 'Open Domains blog', description: 'Practical articles about DNS, hosting, security, subdomains, Cloudflare, and free website publishing.' },
-  '/blog/how-to-set-up-a-website-for-free': { title: 'How to set up a website for free', description: 'A beginner-friendly path to launching a website with free hosting and DNS.', updated: '2026-12-14' },
-  '/blog/best-free-hosting-providers-2026': { title: 'Best free hosting providers', description: 'Compare free hosting options for small projects, portfolios, docs, and static sites.', updated: '2026-12-14' },
+  '/blog/how-to-set-up-a-website-for-free': { title: 'How to set up a website for free', description: 'A beginner-friendly path to launching a website with free hosting and DNS.', updated: '2026-12-14', changeNote: 'Changed the example subdomain to one of our own root domains.' },
+  '/blog/best-free-hosting-providers-2026': { title: 'Best free hosting providers', description: 'Compare free hosting options for small projects, portfolios, docs, and static sites.', updated: '2026-12-14', changeNote: "Rechecked every provider's free plan limits against their own pricing pages and added sources." },
   '/blog/common-dns-mistakes-beginners-make': { title: 'Common DNS mistakes beginners make', description: 'Avoid the DNS mistakes that break websites, email, verification, and SSL.' },
   '/blog/how-to-use-cloudflare-like-a-pro': { title: 'Use Cloudflare like a pro', description: 'Practical Cloudflare tips for DNS, proxying, caching, security, and reliability.' },
-  '/blog/what-is-a-subdomain-and-why-use-one': { title: 'What is a subdomain?', description: 'Learn what subdomains are and why they are useful for apps, docs, staging, and personal projects.', updated: '2026-12-14' },
+  '/blog/what-is-a-subdomain-and-why-use-one': { title: 'What is a subdomain?', description: 'Learn what subdomains are and why they are useful for apps, docs, staging, and personal projects.', updated: '2026-12-14', changeNote: 'Changed the example subdomain to one of our own root domains.' },
   '/blog/free-vs-paid-hosting': { title: 'Free vs paid hosting', description: 'Understand when free hosting is enough and when paid infrastructure is worth it.' },
   '/blog/how-to-secure-your-domain': { title: 'How to secure your domain', description: 'Protect your domain and DNS with better account, email, SSL, and provider security habits.' },
   '/blog/understanding-ssl-certificates': { title: 'Understanding SSL certificates', description: 'Learn how SSL certificates work and how to avoid common HTTPS setup problems.' },
@@ -136,7 +137,8 @@ export function resolveSeo(pathname = '/', origin = DEFAULT_ORIGIN) {
 }
 
 // lastmod is only given for pages with a recorded update date (route.updated,
-// YYYY-MM-DD). Pages without one omit it rather than claim the build date.
+// YYYY-MM-DD). Articles show it as "Last updated" with route.changeNote; only
+// set it when the content itself changes. Pages without one omit it rather than claim the build date.
 export function publicSitemapEntries(origin = DEFAULT_ORIGIN) {
   return Object.entries(SEO_ROUTES)
     .filter(([, route]) => !route.noindex)

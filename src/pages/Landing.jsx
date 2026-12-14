@@ -2,60 +2,12 @@ import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { rootminster } from '@/api/rootminsterClient';
 import {
-  ArrowRight, Check, LockKeyhole, Menu, Network,
-  Server, X, Zap,
+  ArrowRight, Check, LockKeyhole, Network,
+  Server, Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import ThemeToggle from '@/components/ThemeToggle';
-import SiteFooter from '@/components/SiteFooter';
+import { PublicFooter, PublicNav } from '@/components/PublicPageLayout';
 import { usePublicConfig } from '@/lib/public-config';
-
-function MarketingNav() {
-  const { config } = usePublicConfig();
-  const branding = config.branding;
-  const [open, setOpen] = useState(false);
-  const links = [
-    ['Features', '/how-it-works'],
-    ['Guides', '/guides'],
-    ['API', '/api-docs'],
-    ['Blog', '/blog'],
-    ['Support', '/contact'],
-  ];
-
-  return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-5 px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex shrink-0 items-center gap-2.5">
-          <img src={branding.logo_url} alt={branding.platform_name} className="h-8 w-8 rounded-md bg-white p-0.5 object-contain ring-1 ring-border" />
-          <span className="text-sm font-semibold tracking-tight text-foreground sm:text-base">{branding.platform_name}</span>
-        </Link>
-
-        <nav className="hidden flex-1 items-center justify-center gap-7 md:flex">
-          {links.map(([label, to]) => (
-            <Link key={to} to={to} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">{label}</Link>
-          ))}
-        </nav>
-
-        <div className="ml-auto flex items-center gap-2">
-          <ThemeToggle compact />
-          <Link to="/login" className="hidden sm:block"><Button variant="ghost" size="sm">Log In</Button></Link>
-          <Link to="/dashboard"><Button size="sm">Get Started</Button></Link>
-          <button className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground md:hidden" onClick={() => setOpen(v => !v)} aria-label="Toggle navigation" aria-expanded={open}>
-            {open ? <X size={18} /> : <Menu size={18} />}
-          </button>
-        </div>
-      </div>
-      {open && (
-        <div className="border-t border-border bg-background px-4 py-3 md:hidden">
-          {links.map(([label, to]) => (
-            <Link key={to} to={to} onClick={() => setOpen(false)} className="block rounded-md px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">{label}</Link>
-          ))}
-          <Link to="/login" onClick={() => setOpen(false)} className="block rounded-md px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Log In</Link>
-        </div>
-      )}
-    </header>
-  );
-}
 
 function ProductPreview() {
   return (
@@ -63,7 +15,7 @@ function ProductPreview() {
       <div className="flex flex-col gap-3 border-b border-border bg-muted/25 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-sm font-semibold text-foreground">example.open-domains.com</span>
+            <span className="font-mono text-sm font-semibold text-foreground">example.is-cool.dev</span>
             <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">Active</span>
           </div>
           <p className="mt-1 text-[11px] text-muted-foreground">DNS check passed · Cloudflare connected</p>
@@ -116,7 +68,7 @@ export default function Landing() {
   return (
     <div className="landing-page min-h-screen bg-background text-foreground">
       <a className="skip-link" href="#main-content">Skip to Main Content</a>
-      <MarketingNav />
+      <PublicNav />
 
       <main id="main-content" tabIndex={-1}>
         <section className="border-b border-border">
@@ -134,7 +86,8 @@ export default function Landing() {
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link to="/dashboard"><Button size="lg" className="gap-2">Create a Subdomain <ArrowRight size={16} /></Button></Link>
-                <Link to="/guides"><Button size="lg" variant="outline">Read the Guides</Button></Link>
+                <Link to="/tools/subdomain-checker"><Button size="lg" variant="outline">Check a Name</Button></Link>
+                <Link to="/guides"><Button size="lg" variant="ghost">Read the Guides</Button></Link>
               </div>
               <div className="mt-9 grid max-w-xl grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-2">
                 {['We never inject ads into your subdomain', 'DNSSEC and verification-focused flows', 'Cloudflare-backed DNS management', 'Abuse and policy review built in'].map(item => (
@@ -213,7 +166,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <SiteFooter />
+      <PublicFooter />
     </div>
   );
 }

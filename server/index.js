@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { access, readFile } from 'node:fs/promises';
+import { ROOT_ELEMENT, loadPrerenderedPages } from './core/prerendered-pages.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
@@ -10,13 +11,13 @@ import fastifyStatic from '@fastify/static';
 import rawBody from 'fastify-raw-body';
 import { assertProductionConfiguration, config } from './core/config.js';
 import { pool } from './core/database.js';
-import { registerAuthRoutes } from './routes/auth.js';
+import { authenticateRequest, registerAuthRoutes } from './routes/auth.js';
 import { registerEntityRoutes } from './routes/entity-routes.js';
 import { registerFunctionRoutes } from './core/function-runner.js';
 import { registerMcpRoutes } from './routes/mcp.js';
 import { shouldServeSpaFallback } from './core/static-fallback.js';
 import { isKnownAppPath, publicSitemapEntries, resolveSeo } from '../shared/seo.js';
-import { adsAllowedOnPath, adsenseScriptUrl, publicAdsConfig } from '../shared/ads.js';
+import { ADSENSE_ACCOUNT_META_NAME, DEFAULT_ADSENSE_CLIENT, adsAllowedForUser, adsenseAccount, adsAllowedOnPath, adsenseScriptUrl, publicAdsConfig } from '../shared/ads.js';
 import { registerSetupRoutes } from './routes/setup.js';
 import { registerDiscordRoutes } from './integrations/discord.js';
 import { registerPublicApiRoutes } from './routes/public-api.js';
@@ -173,16 +174,27 @@ try {
 
 if (hasDist) {
   const indexTemplate = await readFile(join(dist, 'index.html'), 'utf8');
+  const prerendered = await loadPrerenderedPages(join(dist, 'prerender'));
   const escapeHtml = (value) => String(value).replace(/[&<>\"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
-  const adsLoaderTag = async (pathname) => {
-    if (!adsAllowedOnPath(pathname)) return '';
+  const adsTags = async (pathname, request) => {
     try {
-      const ads = publicAdsConfig(await getModuleConfig('adsense'));
-      // Loaded once in the head of ad pages so AdSense can verify the site; the
-      // client loads it on demand when someone navigates in from another page.
-      return ads.enabled ? `<script async src="${escapeHtml(adsenseScriptUrl(ads.client))}" crossorigin="anonymous" nonce="${CSP_NONCE_PLACEHOLDER}"></script>` : '';
+      const settings = await getModuleConfig('adsense');
+      const ads = publicAdsConfig(settings);
+      // The account meta tag goes on every page, even with ads switched off, so
+      // AdSense can verify the site from the homepage; it serves no ads.
+      const tags = [`<meta name="${ADSENSE_ACCOUNT_META_NAME}" content="${escapeHtml(adsenseAccount(settings))}">`];
+      if (!ads.enabled || !adsAllowedOnPath(pathname)) return tags;
+      // Signed-in staff and admins (or anyone impersonating a user) never get
+      // the loader, so Auto ads cannot reach them either.
+      if (request.cookies?.[config.cookieName]) {
+        const user = await authenticateRequest(request, { allowMfaPending: true }).catch(() => null);
+        if (user && (!adsAllowedForUser(user) || user.impersonation)) return tags;
+      }
+      // Loaded once in the head of ad pages; the client loads it on demand when
+      // someone navigates in from another page.
+      return [...tags, `<script async src="${escapeHtml(adsenseScriptUrl(ads.client))}" crossorigin="anonymous" nonce="${CSP_NONCE_PLACEHOLDER}"></script>`];
     } catch {
-      return '';
+      return [`<meta name="${ADSENSE_ACCOUNT_META_NAME}" content="${DEFAULT_ADSENSE_CLIENT}">`];
     }
   };
   const renderIndex = async (request, reply) => {
@@ -205,10 +217,11 @@ if (hasDist) {
       `<meta name="twitter:title" content="${escapeHtml(seo.title)}">`,
       `<meta name="twitter:description" content="${escapeHtml(seo.description)}">`,
       `<meta name="twitter:image" content="${escapeHtml(seo.image)}">`,
-      await adsLoaderTag(pathname),
+      ...(await adsTags(pathname, request)),
     ].filter(Boolean).join('\n    ');
     return indexTemplate
       .replace('<!--rootminster-meta-->', tags)
+      .replace(ROOT_ELEMENT, (match) => `${match.slice(0, -'</div>'.length)}${prerendered.get(seo.path) || ''}</div>`)
       .replaceAll(CSP_NONCE_PLACEHOLDER, reply.raw.cspNonce || '');
   };
 

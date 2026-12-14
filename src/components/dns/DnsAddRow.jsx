@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import ProxyToggle from './ProxyToggle';
 import {
   PROXYABLE_TYPES, TTL_OPTIONS, validateAddName, validateContent,
-  checkConflict, sanitizeNameInput,
+  checkConflict, sanitizeNameInput, RECORD_TYPE_GUIDES,
 } from './dnsConfig';
 import { Check, X, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -65,6 +65,9 @@ export default function DnsAddRow({ form, setForm, availableTypes, baseName, exi
               {availableTypes.map(t => <SelectItem key={t} value={t} className="text-xs">{t}</SelectItem>)}
             </SelectContent>
           </Select>
+          {RECORD_TYPE_GUIDES[form.record_type] && (
+            <a href={RECORD_TYPE_GUIDES[form.record_type]} target="_blank" rel="noopener" className="mt-1 block whitespace-nowrap text-[10px] text-primary hover:underline">{form.record_type} Guide</a>
+          )}
         </td>
       )}
 

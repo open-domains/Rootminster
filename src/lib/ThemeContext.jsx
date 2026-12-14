@@ -4,7 +4,8 @@ import { applyAppearance, getBrowserAppearance, MODE_KEY, MODES, STYLE_KEY, THEM
 const ThemeContext = createContext(null);
 export function ThemeProvider({ children }) {
   const [appearance, setAppearance] = useState(getBrowserAppearance);
-  const [prefersDark, setPrefersDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+  // typeof window guards keep the provider usable in the build-time pre-render.
+  const [prefersDark, setPrefersDark] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const resolvedMode = appearance.mode === 'system' ? (prefersDark ? 'dark' : 'light') : appearance.mode;
   useLayoutEffect(() => {
     applyAppearance(appearance, prefersDark, document.documentElement);

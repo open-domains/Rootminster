@@ -3,6 +3,7 @@ import { Activity, CheckCircle2, AlertTriangle, CircleHelp, Info, Loader2 } from
 import { useTranslation } from 'react-i18next';
 import { rootminster } from '@/api/rootminsterClient';
 import { Button } from '@/components/ui/button';
+import { RECORD_TYPE_GUIDES, TROUBLESHOOTING_GUIDE } from './dnsConfig';
 
 const icons = { pass: CheckCircle2, warning: AlertTriangle, unknown: CircleHelp, info: Info };
 const labels = { pass: 'Passed', warning: 'Needs Attention', unknown: 'Incomplete', info: 'Review Details' };
@@ -62,6 +63,12 @@ export default function DomainHealthPanel({ name, revision }) {
                   <h3 className="mt-1 text-sm font-semibold">{check.title}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">{check.detail}</p>
                   {check.action && <p className="mt-2 text-sm"><span className="font-medium">{t('health.nextStep')} </span>{check.action}</p>}
+                  {['warning', 'unknown'].includes(check.status) && (
+                    <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                      {RECORD_TYPE_GUIDES[check.record_type] && <a href={RECORD_TYPE_GUIDES[check.record_type]} target="_blank" rel="noopener" className="font-medium text-primary hover:underline">{check.record_type} Record Guide</a>}
+                      <a href={TROUBLESHOOTING_GUIDE} target="_blank" rel="noopener" className="font-medium text-primary hover:underline">Troubleshoot DNS Not Resolving</a>
+                    </p>
+                  )}
                 </div>
               </li>;
             })}

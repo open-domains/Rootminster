@@ -244,6 +244,7 @@ function openApiDocument() {
     paths: {
       '/domains': { get: { summary: 'List requestable domains', tags: ['Public'], responses: { 200: { description: 'Domain list' }, 429: { description: 'Rate limit exceeded' } } } },
       '/availability': { get: { summary: 'Check subdomain availability', tags: ['Public'], parameters: [{ name: 'name', in: 'query', required: true, schema: { type: 'string' } }, { name: 'domain', in: 'query', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Availability result' } } } },
+      '/availability/search': { get: { summary: 'Check one name across every root domain that accepts requests', tags: ['Public'], parameters: [{ name: 'name', in: 'query', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'One availability result per root domain' }, 400: { description: 'Invalid name' } } } },
       '/me': { get: { summary: 'Get the token owner', tags: ['Account'], security: [{ bearerAuth: [] }], responses: { 200: { description: 'Account summary' }, 401: { description: 'Invalid token' } } } },
       '/requests': {
         get: { summary: 'List requests', tags: ['Requests'], security: [{ bearerAuth: [] }], responses: { 200: { description: 'Paginated request list' } } },
@@ -333,6 +334,26 @@ export async function registerPublicApiRoutes(app) {
     } catch (cause) {
       return error(reply, cause.status || 400, 'availability_check_failed', cause.message);
     }
+  });
+
+  // One name checked across every root domain that takes requests, for the
+  // public Subdomain Checker tool (no sign-in).
+  app.get('/api/v1/availability/search', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const name = String(request.query?.name || '').trim().toLowerCase();
+    if (!name) return error(reply, 400, 'missing_name', 'The name query parameter is required');
+    if (name.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(name)) {
+      return error(reply, 400, 'invalid_name', 'Use 1 to 63 lowercase letters, numbers and hyphens, not starting or ending with a hyphen.');
+    }
+    const domains = (await store.list('Domain', 'name', 1000)).filter((domain) => domain.allow_new_requests && domain.status !== 'inactive');
+    const results = await Promise.all(domains.map(async (domain) => {
+      try {
+        const result = await invokeInternal('checkAvailability', { subdomain: name, root_domain: domain.name }, { id: null, email: null, role: 'user' });
+        return { domain: domain.name, status: result.status, message: result.message };
+      } catch (cause) {
+        return { domain: domain.name, status: 'error', message: cause.message || 'Could not check this domain' };
+      }
+    }));
+    return data(reply, { name, results });
   });
 
   app.get('/api/v1/rdap/:domain', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {

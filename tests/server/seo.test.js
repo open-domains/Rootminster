@@ -70,7 +70,11 @@ test('sitemap lastmod is only given for pages with a recorded update date', () =
 
 test('every client route is a known app path and unknown paths are not', () => {
   const app = readFileSync(new URL('../../src/App.jsx', import.meta.url), 'utf8');
-  const paths = [...app.matchAll(/<Route path="([^"]+)"/g)].map((match) => match[1]).filter((path) => path !== '*');
+  const content = readFileSync(new URL('../../src/content-routes.js', import.meta.url), 'utf8');
+  const paths = [
+    ...[...app.matchAll(/<Route path="([^"]+)"/g)].map((match) => match[1]),
+    ...[...content.matchAll(/path: '([^']+)'/g)].map((match) => match[1]),
+  ].filter((path) => path !== '*');
   assert.ok(paths.length > 50);
   for (const path of paths) assert.equal(isKnownAppPath(path.replace(/:[^/]+/g, 'sample')), true, path);
   for (const path of ['/this-page-does-not-exist-xyz', '/guides/nope', '/report-abuse/status/a/b']) {
