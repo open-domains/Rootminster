@@ -1,6 +1,7 @@
 import { createPlatformClientFromRequest } from '../lib/platform-client.js';
 import { getModuleConfig } from '../core/module-settings.js';
 import Stripe from 'stripe';
+import { giveDonorRole } from '../lib/discord-donor-role.js';
 const NS_UNLOCK_THRESHOLD_PENCE = 200; // £2.00
 async function sendDiscordNotification(platform, eventType, title, description, fields) {
     try {
@@ -66,6 +67,7 @@ export default async function (req) {
             await platform.asServiceRole.entities.User.update(user_id, { ns_unlocked: true });
             nsUnlockGranted = true;
         }
+        await giveDonorRole(user_id);
         const amountGbp = (session.amount_total / 100).toFixed(2);
         const totalGbp = (totalPence / 100).toFixed(2);
         await platform.asServiceRole.entities.AuditLog.create({

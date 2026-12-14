@@ -29,6 +29,19 @@ Request panels provide **Reply** for owners. Open staff requests provide **Appro
 
 All responses are private to the interacting user, and generated messages suppress mentions. Each submitted action rechecks the linked account and its permissions; old controls cannot approve a closed request. Use Refresh if another reviewer has changed a request.
 
+## Donor role
+
+Set **Donor role ID** in the Discord bot module to give donors a role in your server. **Donor role server ID** names the server that has the role; leave it blank to use the development guild ID. The env equivalents are `DISCORD_DONOR_ROLE_ID` and `DISCORD_DONOR_GUILD_ID`.
+
+A donor is anyone with a succeeded donation or the legacy donor flag. Their Discord account is the one linked with `/link` or with Discord sign-in. The role is added:
+
+- when a Stripe donation succeeds,
+- when a donor links Discord from the bot or from Settings → Linked accounts,
+- when a user is made a legacy donor (GitHub migration, admin migration, or an admin setting the flag),
+- for every linked donor when an admin presses **Sync Donor Roles** on the module's settings page.
+
+Give the bot **Manage Roles** and drag its role above the donor role, otherwise Discord refuses the change. The bot has no gateway connection, so it cannot see someone join the server: a donor who links Discord before joining gets the role at the next sync. The role is only ever added, never removed, so roles you give by hand stay.
+
 ## Support tickets
 
 Tickets let a linked user open a private support channel with staff. Enable the **Discord tickets** module (it needs the Discord bot module too) and set:

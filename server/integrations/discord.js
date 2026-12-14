@@ -5,6 +5,7 @@ import { createTicketActions } from '../lib/discord-ticket-actions.js';
 import { sendPasswordReset } from '../lib/password-reset.js';
 import { bindRequestActor, createPlatformClientFromRequest } from '../lib/platform-client.js';
 import { normalizeEmail, syncOwnershipForNamespace } from '../lib/subdomain-ownership.js';
+import { giveDonorRole } from '../lib/discord-donor-role.js';
 import { createDiscordDeploys, createRunnerClient } from '../lib/discord-deploy.js';
 import crypto from 'node:crypto';
 import { authenticateRequest } from '../routes/auth.js';
@@ -291,6 +292,7 @@ export async function registerDiscordRoutes(app) {
     });
     if (!linked) return reply.code(400).send({ error: 'This Discord link is invalid or has expired' });
     if (linked.conflict) return reply.code(409).send({ error: `This Discord account is already linked to a different ${await platformName()} user` });
+    await giveDonorRole(user.id, request.log);
     return { success: true, username: linked.discord_username };
   });
 
