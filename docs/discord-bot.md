@@ -51,7 +51,7 @@ How a ticket works:
 2. They pick a category, then one of their own subdomains (live DNS records and open requests on their linked account, up to 24) or **Not about a specific subdomain**.
 3. A form asks that category's questions. On submit, the server re-checks the linked account, that the subdomain is on it, and the open ticket limit.
 4. The bot creates `ticket-0042-username` in the open category. `@everyone` cannot see it; the opener and the staff role can view and send. The first message shows the answers, the subdomain's DNS records and the Rootminster account, with **Claim** and **Close ticket** buttons.
-5. **Close ticket** (the opener or staff) asks for an optional reason, saves the transcript, moves the channel to the closed category and makes it read-only: the opener loses access and staff can read but not post. Staff can **Reopen**, which moves it back and restores the opener's access.
+5. **Close ticket** (the opener or staff) asks for an optional reason, saves the transcript, moves the channel to the closed category and makes it read-only: the opener and staff can still see the channel and its history but cannot post. Staff can **Reopen**, which moves it back and lets the opener post again.
 
 ### Right-click options
 

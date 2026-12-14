@@ -205,7 +205,8 @@ test('closing saves the transcript, moves the channel and makes it read-only', a
   const move = calls.find((call) => call.method === 'PATCH' && call.path === `/channels/${ticket.channel_id}`);
   assert.equal(move.body.parent_id, CLOSED_CATEGORY);
   const perms = move.body.permission_overwrites;
-  assert.ok(has(overwriteFor(perms, USER_DISCORD).deny, 10), 'opener loses access');
+  assert.ok(has(overwriteFor(perms, USER_DISCORD).allow, 10) && has(overwriteFor(perms, USER_DISCORD).allow, 16), 'opener can still read');
+  assert.ok(has(overwriteFor(perms, USER_DISCORD).deny, 11) && !has(overwriteFor(perms, USER_DISCORD).allow, 11), 'opener cannot post');
   assert.ok(has(overwriteFor(perms, STAFF_ROLE).allow, 10) && has(overwriteFor(perms, STAFF_ROLE).deny, 11), 'staff read-only');
   const upload = calls.find((call) => call.method === 'UPLOAD');
   assert.equal(upload.path, `/channels/${LOG_CHANNEL}/messages`);
@@ -217,6 +218,7 @@ test('closing saves the transcript, moves the channel and makes it read-only', a
   const reopen = calls.filter((call) => call.method === 'PATCH').at(-1);
   assert.equal(reopen.body.parent_id, OPEN_CATEGORY);
   assert.ok(has(overwriteFor(reopen.body.permission_overwrites, USER_DISCORD).allow, 11));
+  assert.ok(!has(overwriteFor(reopen.body.permission_overwrites, USER_DISCORD).deny, 11), 'reopen lets the opener post again');
   assert.equal(ticket.status, 'open');
 });
 
@@ -405,10 +407,12 @@ test('ticket actions post their results in the ticket for the user to see', asyn
   assert.equal(maskEmail('someone@example.com'), 's***@example.com');
 });
 
-test('closed overwrites never grant the opener access', () => {
+test('closed overwrites leave the opener read-only', () => {
   const list = ticketOverwrites({ guildId: GUILD, botUserId: BOT, staffRoleId: '', userId: USER_DISCORD, closed: true });
   assert.equal(list.length, 3);
-  assert.equal(overwriteFor(list, USER_DISCORD).allow, '0');
+  const opener = overwriteFor(list, USER_DISCORD);
+  assert.equal(opener.allow, String((1n << 10n) | (1n << 16n)), 'view and read history only');
+  assert.ok(has(opener.deny, 11), 'no sending');
 });
 
 test('transcript text includes the intake answers', () => {

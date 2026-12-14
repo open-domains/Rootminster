@@ -26,14 +26,14 @@ export const TICKET_USER_COMMANDS = { view: 'View Tickets' };
 const overwrite = (id, type, allow, deny = 0n) => ({ id, type, allow: String(allow), deny: String(deny) });
 
 // Open: hidden from everyone, visible to the opener, staff and the bot.
-// Closed: the opener loses access and staff can read but not post.
+// Closed: the opener and staff can still read the channel and its history but not post.
 export function ticketOverwrites({ guildId, botUserId, staffRoleId, userId, closed = false }) {
   const list = [
     overwrite(guildId, 0, 0n, VIEW),
     overwrite(botUserId, 1, MEMBER | MANAGE_CHANNELS | MANAGE_ROLES),
   ];
   if (SNOWFLAKE.test(staffRoleId || '')) list.push(closed ? overwrite(staffRoleId, 0, READ_ONLY, SEND | THREADS) : overwrite(staffRoleId, 0, MEMBER));
-  list.push(closed ? overwrite(userId, 1, 0n, VIEW) : overwrite(userId, 1, MEMBER, THREADS));
+  list.push(closed ? overwrite(userId, 1, READ_ONLY, SEND | THREADS) : overwrite(userId, 1, MEMBER, THREADS));
   return list;
 }
 
@@ -369,7 +369,7 @@ export function createDiscordTickets({ db, database, settings, api, botUserId, p
     if (ticket.status !== 'open') fail(`Ticket #${ticket.number} is already ${ticket.status}.`);
     const reason = String(modalValues(interaction.data?.components).reason || '').trim().slice(0, 500);
     const current = await ticketSettings();
-    await api.call('POST', `/channels/${ticket.channel_id}/messages`, message(`Ticket closed by <@${identity.id}>.${reason ? `\nReason: ${safe(reason, 500)}` : ''}`, [row(button('Reopen', `tk:reopen:${ticket.id}`))]));
+    await api.call('POST', `/channels/${ticket.channel_id}/messages`, message(`Ticket closed by <@${identity.id}>.${reason ? `\nReason: ${safe(reason, 500)}` : ''}\nThis channel is now read-only. You can still read it, but not reply.`, [row(button('Reopen', `tk:reopen:${ticket.id}`))]));
     let transcript;
     try {
       transcript = { messages: await fetchTranscript(ticket.channel_id), saved_at: new Date().toISOString() };
