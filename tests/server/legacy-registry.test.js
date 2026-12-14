@@ -90,12 +90,37 @@ test('fetchMergedPulls pages through GraphQL with the token', async () => {
   assert.deepEqual(pulls.map((item) => item.number), [1, 2]);
   assert.equal(requests[0].url, 'https://api.github.com/graphql');
   assert.equal(requests[0].init.headers.Authorization, 'Bearer tok');
-  assert.deepEqual(requests[0].body.variables, { owner: 'open-domains', name: 'register', after: null });
+  assert.deepEqual(requests[0].body.variables, { owner: 'open-domains', name: 'register', after: null, first: 25 });
   assert.equal(requests[1].body.variables.after, 'c1');
 
   const failing = async () => ({ ok: true, status: 200, json: async () => ({ errors: [{ message: 'Bad credentials' }] }) });
   await assert.rejects(fetchMergedPulls({ repo: 'open-domains/register', token: 'bad', fetchImpl: failing }), /Bad credentials/);
   assert.throws(() => parseRepo('not a repo'), /owner\/name/);
+});
+
+test('fetchMergedPulls retries GitHub timeouts with smaller pages, then gives up', async () => {
+  const sizes = [];
+  const waits = [];
+  let calls = 0;
+  const flaky = async (_url, init) => {
+    sizes.push(JSON.parse(init.body).variables.first);
+    calls += 1;
+    if (calls === 1) return { ok: false, status: 502, json: async () => ({ message: 'Bad Gateway' }) };
+    if (calls === 2) return { ok: true, status: 200, json: async () => ({ errors: [{ message: 'Something went wrong while executing your query. This may be the result of a timeout' }] }) };
+    if (calls === 3) throw new Error('socket hang up');
+    return { ok: true, status: 200, json: async () => ({ data: { repository: { pullRequests: { totalCount: 1, nodes: [{ number: 7 }], pageInfo: { hasNextPage: false } } } } }) };
+  };
+  const progress = [];
+  const pulls = await fetchMergedPulls({ repo: 'open-domains/register', token: 't', fetchImpl: flaky, wait: async (ms) => waits.push(ms), onProgress: (item) => progress.push(item) });
+  assert.deepEqual(pulls.map((item) => item.number), [7]);
+  assert.deepEqual(sizes, [25, 25, 10, 10]);
+  assert.equal(waits.length, 3);
+  assert.deepEqual(progress, [{ read: 1, total: 1 }]);
+
+  const alwaysDown = async () => ({ ok: false, status: 504, json: async () => ({}) });
+  await assert.rejects(fetchMergedPulls({ repo: 'open-domains/register', token: 't', fetchImpl: alwaysDown, wait: async () => {} }), /kept timing out/);
+  const refused = async () => ({ ok: false, status: 401, json: async () => ({ message: 'Bad credentials' }) });
+  await assert.rejects(fetchMergedPulls({ repo: 'open-domains/register', token: 't', fetchImpl: refused, wait: async () => {} }), /token was refused/);
 });
 
 function fakeDb(handlers = []) {

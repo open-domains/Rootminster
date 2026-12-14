@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { History, Loader2, RefreshCw, SearchCheck, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { rootminster } from '@/api/rootminsterClient';
@@ -22,9 +22,33 @@ export default function LegacyRegistryPanel({ disabled = false }) {
   const [check, setCheck] = useState(null);
   const [sendEmails, setSendEmails] = useState(true);
   const [confirming, setConfirming] = useState(false);
+  const [syncJob, setSyncJob] = useState(null);
+  const timer = useRef(null);
+
+  // A sync runs in the background on the server; poll until it finishes.
+  const poll = async (announce) => {
+    clearTimeout(timer.current);
+    try {
+      const data = await call({ action: 'status' });
+      setStatus(data.status);
+      setSyncJob(data.sync);
+      if (data.sync?.running) { timer.current = setTimeout(() => poll(true), 3000); return; }
+      if (!announce) return;
+      if (data.sync?.error) toast.error(data.sync.error);
+      else if (data.sync?.result) {
+        const { entries, with_github_id: withId, github_ids_included: withIds } = data.sync.result;
+        toast.success(`Synced ${entries} entries, ${withId} with a GitHub ID`);
+        if (!withIds) toast.warning('No GitHub token is saved, so only owner emails were imported');
+      }
+    } catch (error) {
+      if (announce) toast.error(errorText(error, 'Could not read the sync status'));
+    }
+  };
 
   useEffect(() => {
-    call({ action: 'status' }).then((data) => setStatus(data.status)).catch(() => setStatus(null));
+    poll(false);
+    return () => clearTimeout(timer.current);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const run = async (kind, body, onDone) => {
@@ -37,10 +61,9 @@ export default function LegacyRegistryPanel({ disabled = false }) {
   };
 
   const sync = () => run('sync', { action: 'sync' }, (data) => {
-    setStatus(data.status);
     setCheck(null);
-    toast.success(`Synced ${data.entries} entries, ${data.with_github_id} with a GitHub ID`);
-    if (!data.github_ids_included) toast.warning('No GitHub token is saved, so only owner emails were imported');
+    setSyncJob(data.sync);
+    timer.current = setTimeout(() => poll(true), 2000);
   });
   const dryRun = () => run('check', { action: 'check', dry_run: true }, setCheck);
   const migrate = () => run('migrate', { action: 'check', dry_run: false, send_emails: sendEmails }, (data) => {
@@ -49,7 +72,9 @@ export default function LegacyRegistryPanel({ disabled = false }) {
     dryRun();
   });
 
-  const working = Boolean(busy);
+  const syncing = Boolean(syncJob?.running);
+  const working = Boolean(busy) || syncing;
+  const progress = syncJob?.progress;
   const synced = Boolean(status?.entries);
   return <div className="space-y-3 border-t border-border pt-4">
     <h3 className="flex items-center gap-2 text-sm font-semibold"><History size={14} />Legacy Registry</h3>
@@ -58,7 +83,9 @@ export default function LegacyRegistryPanel({ disabled = false }) {
         ? `${status.entries} domains stored, ${status.with_github_id} tied to a GitHub ID, ${status.ns_entries} with NS records. Synced ${new Date(status.synced_at).toLocaleString()}.`
         : 'Not synced yet. Migrations stay off until the registry is synced.'}
     </p>
-    <Button type="button" variant="outline" onClick={sync} disabled={disabled || working} className="w-full gap-2">{busy === 'sync' ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}Sync Registry</Button>
+    <Button type="button" variant="outline" onClick={sync} disabled={disabled || working} className="w-full gap-2">{busy === 'sync' || syncing ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}{syncing ? 'Syncing…' : 'Sync Registry'}</Button>
+    {syncing && <p role="status" className="text-xs leading-5 text-muted-foreground">{progress ? `Reading pull requests: ${progress.read}${progress.total ? ` of ${progress.total}` : ''}.` : 'Downloading the registry.'} This takes a few minutes and keeps going if you leave the page.</p>}
+    {!syncing && syncJob?.error && <p role="alert" className="text-xs leading-5 text-destructive">Last sync failed: {syncJob.error}</p>}
     <Button type="button" variant="outline" onClick={dryRun} disabled={disabled || working || !synced} className="w-full gap-2">{busy === 'check' ? <Loader2 size={14} className="animate-spin" /> : <SearchCheck size={14} />}Dry Run Bulk Check</Button>
     {check && <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3 text-xs leading-5">
       <p>Checked {plural(check.linked_github_users, 'linked GitHub account')}. {check.users_with_registry_domains} {check.users_with_registry_domains === 1 ? 'has' : 'have'} domains in the registry.</p>
