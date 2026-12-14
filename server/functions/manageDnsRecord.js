@@ -3,6 +3,7 @@ import { cloudflareFetch as cfFetch } from '../lib/cloudflare.js';
 import { getModuleConfig } from '../core/module-settings.js';
 import { pool } from '../core/database.js';
 import { blockedFeedTarget, blockedTargetMessage } from '../lib/threat-intel.js';
+import { assertDomainRecordCapacity } from '../lib/zone-record-limit.js';
 import { heldChangeMessage, screenRecordChange, shouldRescreen } from '../lib/record-rescreen.js';
 import {
   findNamespaceConflict,
@@ -436,6 +437,7 @@ export default async function (req) {
     const flattenError = validateFlatten(candidate);
     if (flattenError) return Response.json({ error: flattenError }, { status: 400 });
     await assertNoConflict(platform, candidate);
+    await assertDomainRecordCapacity(zone, 1);
     const heldCreate = await holdIfRisky(platform, { user, action: 'create', candidate, siteHost: permissionBase, body });
     if (heldCreate) return heldCreate;
 
@@ -477,6 +479,7 @@ export default async function (req) {
     return Response.json({ success: true, action: 'create', cname_flatten_mode: cnameFlattenMode(candidate, zone), record: created });
   } catch (error) {
     const message = error?.message || 'Unknown error';
+    if (error?.code === 'record_limit_reached') return Response.json({ error: message, code: error.code }, { status: 409 });
     const forbidden = /do not own|not unlocked|not permitted/i.test(message);
     return Response.json({ error: message }, { status: forbidden ? 403 : 400 });
   }

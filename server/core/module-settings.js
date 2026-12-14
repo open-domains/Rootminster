@@ -103,6 +103,14 @@ export const MODULE_DEFINITIONS = Object.freeze({
     ],
     env: () => ({ enabled: false, safe_browsing_api_key: process.env.SAFE_BROWSING_API_KEY || '', feed_urlhaus: true, feed_openphish: true, block_feed_targets: true, feed_expiry_days: 7, ignored_hosts: '', notify_staff: true }),
   },
+  dns_record_limit: {
+    name: 'DNS Record Limit', description: 'Cap how many DNS records each main domain can hold, to stay under DNS provider limits such as Cloudflare\'s per-zone record quota. Once a domain reaches its cap, new records and request approvals for it are refused until records are removed. Editing and deleting records still work. While this is off there is no limit.', defaultEnabled: false,
+    fields: [
+      { key: 'default_limit', label: 'Default Limit per Main Domain', type: 'number', required: true, min: 1, max: 1000000, step: 1, description: 'Most records any main domain can hold. Count every record in the provider zone, including ones Rootminster does not manage.' },
+      { key: 'domain_limits', label: 'Per-Domain Limits', type: 'textarea', description: 'Optional overrides, one per line or comma-separated, as domain=limit (for example example.com=1000). Use 0 to remove the limit for that domain.' },
+    ],
+    env: () => ({ enabled: false, default_limit: 200, domain_limits: '' }),
+  },
   glitchtip: {
     name: 'GlitchTip monitoring', description: 'Optional privacy-conscious browser and server error reporting with browser performance traces.', defaultEnabled: false,
     fields: [

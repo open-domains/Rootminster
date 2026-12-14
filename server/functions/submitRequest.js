@@ -9,6 +9,7 @@ import { protectedBrandRefusal } from '../lib/brand-protection.js';
 import { pool } from '../core/database.js';
 import { blockedFeedTarget, blockedTargetMessage } from '../lib/threat-intel.js';
 import { checkRequestThreats } from '../lib/threat-intel-scan.js';
+import { assertDomainRecordCapacity } from '../lib/zone-record-limit.js';
 const SUBDOMAIN_REGEX = /^[a-z0-9][a-z0-9\-_\.~]*$|^[a-z0-9]$/;
 const HOSTNAME_TYPES = ['NS', 'CNAME', 'MX'];
 const SINGLE_VALUE_TYPES = ['CNAME'];
@@ -236,6 +237,16 @@ export default async function (req) {
     const brandRefusal = await protectedBrandRefusal(platform.asServiceRole.entities, subdomain, user);
     if (brandRefusal)
         return Response.json({ error: brandRefusal }, { status: 403 });
+    // Refuse up front when the domain is already at its DNS record cap, rather than
+    // letting the request wait for an approval that would fail.
+    try {
+        await assertDomainRecordCapacity(d, recordList.length);
+    }
+    catch (error) {
+        if (error?.code === 'record_limit_reached')
+            return Response.json({ error: error.message, code: error.code }, { status: 409 });
+        throw error;
+    }
     return withRequestLock(`${subdomain}.${root_domain}`, async () => {
     // Existing DNS records for this hostname
     const existing = await platform.asServiceRole.entities.DnsRecord.filter({ name: `${subdomain}.${root_domain}` });

@@ -153,6 +153,7 @@ Rootminster currently exposes modules for:
 - Docker Engine management through the Hostinger VPS API
 - GlitchTip error monitoring
 - Cloudflare DNS
+- DNS record limit per main domain — see [DNS record limit](docs/dns-record-limit.md)
 - SMTP email
 - Hostinger Mail API email — see [Hostinger Mail](docs/hostinger-mail.md)
 - Cloudflare Turnstile
