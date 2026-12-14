@@ -64,7 +64,7 @@ export default function PrivacyPolicy() {
           <p>We may update this policy as our service or its providers change. The current version and effective date will be published here.</p>
         </Section>
         <Section title="11. Contact">
-          <p>For privacy questions or requests, email <a href="mailto:hello@open-domains.net" className="text-primary hover:underline">hello@open-domains.net</a> or use our <Link to="/contact" className="text-primary hover:underline">contact page</Link>.</p>
+          <p>For privacy questions or requests, email <a href="mailto:andrew@open-domains.com" className="text-primary hover:underline">andrew@open-domains.com</a> or use our <Link to="/contact" className="text-primary hover:underline">contact page</Link>.</p>
         </Section>
       </main>
       <PublicFooter />

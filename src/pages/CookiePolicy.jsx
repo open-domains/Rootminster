@@ -76,7 +76,7 @@ export default function CookiePolicy() {
         </Section>
 
         <Section title="7. Changes and Contact">
-          <p>We may update this policy when our storage or providers change. The latest version and date will remain on this page. For privacy questions, email <a className="text-primary hover:underline" href="mailto:hello@open-domains.net">hello@open-domains.net</a> or use our <Link className="text-primary hover:underline" to="/contact">contact page</Link>.</p>
+          <p>We may update this policy when our storage or providers change. The latest version and date will remain on this page. For privacy questions, email <a className="text-primary hover:underline" href="mailto:andrew@open-domains.com">andrew@open-domains.com</a> or use our <Link className="text-primary hover:underline" to="/contact">contact page</Link>.</p>
           <p>See our <Link className="text-primary hover:underline" to="/privacy-policy">Privacy Policy</Link> for more information about how personal data is handled.</p>
         </Section>
       </main>

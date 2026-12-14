@@ -46,7 +46,7 @@ export default function Contact() {
 
             <div className="space-y-5">
               {[
-                { icon: Mail, title: 'Email', desc: 'For private matters you would rather not raise on Discord. Replies can take 1–2 business days.', email: 'hello@open-domains.net' },
+                { icon: Mail, title: 'Email', desc: 'For private matters you would rather not raise on Discord. Replies can take 1–2 business days.', email: 'andrew@open-domains.com' },
                 { icon: Shield, title: 'Abuse Reports', desc: 'Report a subdomain being used for phishing or spam.', link: '/report-abuse' },
               ].map(c => (
                 <div key={c.title} className="flex gap-4 p-4 bg-slate-800/40 border border-slate-700/50 rounded-xl">
