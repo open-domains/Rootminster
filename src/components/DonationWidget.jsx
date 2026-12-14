@@ -83,39 +83,41 @@ export default function DonationWidget({ user }) {
         </div>
       </div>
 
-      {/* Donation form */}
-      {!nsUnlocked && (
-        <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-4 space-y-4">
-          <div className="flex items-center gap-2">
-            <Heart size={16} className="text-pink-400" />
-            <h3 className="text-white font-semibold text-sm">Make a Donation</h3>
-          </div>
-          <p className="text-slate-400 text-xs">Donations help keep Open Domains running. Donate £2+ total to unlock NS record requests.</p>
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {AMOUNTS.map(a => (
-              <button
-                key={a.pence}
-                type="button"
-                onClick={() => setSelectedAmount(a.pence)}
-                className={`py-2 px-3 rounded-lg text-sm font-medium border transition-all ${
-                  selectedAmount === a.pence
-                    ? 'bg-indigo-600 border-indigo-500 text-white'
-                    : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-indigo-500/50'
-                }`}
-              >
-                {a.label}
-              </button>
-            ))}
-          </div>
-
-          <Button onClick={handleDonate} disabled={donating}
-            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
-            {donating ? <Loader2 size={14} className="animate-spin" /> : <CreditCard size={14} />}
-            {donating ? 'Redirecting to Stripe…' : `Donate £${(selectedAmount / 100).toFixed(2)}`}
-          </Button>
+      {/* Donation form: always shown, so past donors can give again */}
+      <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-4 space-y-4">
+        <div className="flex items-center gap-2">
+          <Heart size={16} className="text-pink-400" />
+          <h3 className="text-white font-semibold text-sm">{donations.length > 0 ? 'Donate Again' : 'Make a Donation'}</h3>
         </div>
-      )}
+        <p className="text-slate-400 text-xs">
+          {nsUnlocked
+            ? 'Thank you for your support! Every extra donation helps keep Open Domains running.'
+            : 'Donations help keep Open Domains running. Donate £2+ total to unlock NS record requests.'}
+        </p>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {AMOUNTS.map(a => (
+            <button
+              key={a.pence}
+              type="button"
+              onClick={() => setSelectedAmount(a.pence)}
+              className={`py-2 px-3 rounded-lg text-sm font-medium border transition-all ${
+                selectedAmount === a.pence
+                  ? 'bg-indigo-600 border-indigo-500 text-white'
+                  : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-indigo-500/50'
+              }`}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
+
+        <Button onClick={handleDonate} disabled={donating}
+          className="w-full bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
+          {donating ? <Loader2 size={14} className="animate-spin" /> : <CreditCard size={14} />}
+          {donating ? 'Redirecting to Stripe…' : `Donate £${(selectedAmount / 100).toFixed(2)}`}
+        </Button>
+      </div>
 
       {/* Donation history */}
       {donations.length > 0 && (

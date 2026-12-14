@@ -59,6 +59,11 @@ export default async function (req) {
         });
         const totalPence = allDonations.reduce((sum, d) => sum + (d.amount_pence || 0), 0);
         // Check if NS unlock threshold reached
+        // Donors can give more than once, so only treat this donation as the
+        // unlock if the earlier total was still below the threshold.
+        const thisDonationPence = allDonations.find(d => String(d.id) === String(donation_id))?.amount_pence ?? session.amount_total ?? 0;
+        const previousTotalPence = totalPence - thisDonationPence;
+        const alreadyUnlocked = previousTotalPence >= NS_UNLOCK_THRESHOLD_PENCE;
         let nsUnlockGranted = false;
         if (totalPence >= NS_UNLOCK_THRESHOLD_PENCE) {
             // Update all their donations to reflect unlock
@@ -75,7 +80,8 @@ export default async function (req) {
             action: 'donation_succeeded', entity_type: 'Donation', entity_id: donation_id,
             description: `Donation of £${amountGbp} received. Total: £${totalGbp}. NS unlock: ${nsUnlockGranted}`
         });
-        await sendDiscordNotification(platform, 'donation', nsUnlockGranted ? '💎 Donation + NS Unlocked!' : '💰 Donation Received', nsUnlockGranted ? 'A user crossed the £2 threshold and unlocked NS records.' : 'A new donation was received.', [
+        const newlyUnlocked = nsUnlockGranted && !alreadyUnlocked;
+        await sendDiscordNotification(platform, 'donation', newlyUnlocked ? '💎 Donation + NS Unlocked!' : '💰 Donation Received', newlyUnlocked ? 'A user crossed the £2 threshold and unlocked NS records.' : alreadyUnlocked ? 'A returning donor gave again.' : 'A new donation was received.', [
             { name: 'User', value: user_email },
             { name: 'Amount', value: `£${amountGbp}` },
             { name: 'Total Donated', value: `£${totalGbp}` },
