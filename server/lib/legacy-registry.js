@@ -90,9 +90,10 @@ export function authorsFromPulls(pulls, repoOwner) {
   return authors;
 }
 
-const PULLS_QUERY = `query($owner: String!, $name: String!, $after: String) {
+const PULLS_QUERY = `query($owner: String!, $name: String!, $after: String, $first: Int!) {
   repository(owner: $owner, name: $name) {
-    pullRequests(states: MERGED, first: 50, after: $after, orderBy: { field: CREATED_AT, direction: ASC }) {
+    pullRequests(states: MERGED, first: $first, after: $after, orderBy: { field: CREATED_AT, direction: ASC }) {
+      totalCount
       pageInfo { hasNextPage endCursor }
       nodes {
         number mergedAt authorAssociation
@@ -110,23 +111,51 @@ export function parseRepo(value) {
   return { owner: match[1], name: match[2] };
 }
 
-export async function fetchMergedPulls({ repo, token, fetchImpl = fetch, maxPages = 200 }) {
+const PAGE_SIZES = [25, 10, 5];
+const RETRYABLE_STATUS = new Set([502, 503, 504]);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// GitHub's GraphQL API times out (502, or an error saying so) on heavy pages,
+// and listing files for many PRs is heavy. A failed page is retried with
+// fewer PRs, down to 5, before the sync gives up.
+export async function fetchMergedPulls({ repo, token, fetchImpl = fetch, maxPages = 1000, wait = sleep, onProgress = () => {} }) {
   const { owner, name } = parseRepo(repo);
   const pulls = [];
   let after = null;
+  let total = null;
   for (let page = 0; page < maxPages; page += 1) {
-    const response = await fetchImpl(GITHUB_GRAPHQL, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'Rootminster-V2' },
-      body: JSON.stringify({ query: PULLS_QUERY, variables: { owner, name, after } }),
-    });
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok || body.errors?.length || !body.data?.repository) {
+    let result = null;
+    let lastReason = '';
+    for (let attempt = 0; attempt < PAGE_SIZES.length * 2 && !result; attempt += 1) {
+      const first = PAGE_SIZES[Math.min(Math.floor(attempt / 2), PAGE_SIZES.length - 1)];
+      let response;
+      try {
+        response = await fetchImpl(GITHUB_GRAPHQL, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'Rootminster-V2' },
+          body: JSON.stringify({ query: PULLS_QUERY, variables: { owner, name, after, first } }),
+        });
+      } catch (error) {
+        lastReason = error.message || 'network error';
+        await wait(1000 * (attempt + 1));
+        continue;
+      }
+      const body = await response.json().catch(() => ({}));
       const reason = body.errors?.[0]?.message || body.message || `HTTP ${response.status}`;
-      throw failure(`GitHub could not list the registry's pull requests: ${reason}`, 502);
+      if (response.ok && !body.errors?.length && body.data?.repository) { result = body.data.repository.pullRequests; break; }
+      lastReason = reason;
+      const timedOut = RETRYABLE_STATUS.has(response.status) || /timeout|something went wrong/i.test(reason);
+      if (!timedOut) {
+        const status = response.status === 401 ? 'The GitHub token was refused' : `GitHub could not list the registry's pull requests: ${reason}`;
+        throw failure(status, 502);
+      }
+      await wait(1000 * (attempt + 1));
     }
-    const { nodes = [], pageInfo } = body.data.repository.pullRequests;
+    if (!result) throw failure(`GitHub kept timing out while listing the registry's pull requests (${lastReason}). Try the sync again later.`, 502);
+    const { nodes = [], pageInfo, totalCount } = result;
+    if (typeof totalCount === 'number') total = totalCount;
     pulls.push(...nodes);
+    onProgress({ read: pulls.length, total });
     if (!pageInfo?.hasNextPage) return pulls;
     after = pageInfo.endCursor;
   }
@@ -149,12 +178,12 @@ export function registrySettings(github = {}) {
 
 // Replaces the legacy_domains table with the registry as it is now. The
 // downloads finish before the write transaction starts.
-export async function syncLegacyRegistry({ db, settings, fetchImpl = fetch }) {
+export async function syncLegacyRegistry({ db, settings, fetchImpl = fetch, wait, onProgress }) {
   const rows = normaliseIndex(await fetchRegistryIndex(settings.url, fetchImpl));
   if (!rows.length) throw failure('The legacy registry index is empty', 502);
   const withIds = Boolean(settings.token);
   const authors = withIds
-    ? authorsFromPulls(await fetchMergedPulls({ repo: settings.repo, token: settings.token, fetchImpl }), parseRepo(settings.repo).owner)
+    ? authorsFromPulls(await fetchMergedPulls({ repo: settings.repo, token: settings.token, fetchImpl, wait, onProgress }), parseRepo(settings.repo).owner)
     : new Map();
   const records = rows.map((row) => ({ ...row, ...(authors.get(row.filename) || { github_user_id: null, github_login: null, pr_number: null }) }));
   await db.transaction(async (client) => {

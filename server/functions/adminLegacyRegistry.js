@@ -13,9 +13,34 @@ import {
 // Admin tools for the legacy GitHub registry, shown in the GitHub OAuth module:
 //   status  how many registry entries are stored and when they were synced
 //   list    browse the stored entries (search, filter, page)
-//   sync    re-import the registry, with PR authors' GitHub IDs when a token is set
+//   sync    re-import the registry, with PR authors' GitHub IDs when a token is set.
+//           Reading every PR takes minutes, so it runs in the background and
+//           status reports its progress.
 //   check   match every linked GitHub account against the registry by GitHub ID;
 //           dry_run (the default) only counts, otherwise the matches are migrated
+// One sync at a time per server process; the advisory lock covers other processes.
+const syncJob = { running: false, started_at: null, finished_at: null, progress: null, result: null, error: null };
+
+function startSync(db, settings, audit) {
+    Object.assign(syncJob, { running: true, started_at: new Date().toISOString(), finished_at: null, progress: null, result: null, error: null });
+    const onProgress = (progress) => { syncJob.progress = progress; };
+    withAdvisoryLock('legacy-registry-sync', () => syncLegacyRegistry({ db, settings, onProgress }))
+        .then(async (result) => {
+            if (result.skipped)
+                throw Object.assign(new Error('A sync is already running on another server'), { status: 409 });
+            syncJob.result = result;
+            await audit('legacy_registry_synced', `Legacy registry synced: ${result.entries} entries, ${result.with_github_id} with a GitHub ID, ${result.email_only} email only`).catch(() => {});
+        })
+        .catch((error) => {
+            syncJob.error = error.status ? error.message : 'The sync failed. Check the server log.';
+            console.error('Legacy registry sync failed', error);
+        })
+        .finally(() => {
+            syncJob.running = false;
+            syncJob.finished_at = new Date().toISOString();
+        });
+}
+
 export default async function (req) {
     const platform = createPlatformClientFromRequest(req);
     const actor = await platform.auth.me();
@@ -30,18 +55,17 @@ export default async function (req) {
     });
     try {
         if (body.action === 'status')
-            return Response.json({ status: await legacyRegistryStatus(db) });
+            return Response.json({ status: await legacyRegistryStatus(db), sync: syncJob });
         if (body.action === 'list') {
             const { repo } = registrySettings(await getModuleConfig('github_oauth'));
             return Response.json({ repo, ...(await listLegacyEntries(db, body)) });
         }
         if (body.action === 'sync') {
+            if (syncJob.running)
+                return Response.json({ error: 'A sync is already running', sync: syncJob }, { status: 409 });
             const settings = registrySettings(await getModuleConfig('github_oauth', { fresh: true }));
-            const result = await withAdvisoryLock('legacy-registry-sync', () => syncLegacyRegistry({ db, settings }));
-            if (result.skipped)
-                return Response.json({ error: 'A sync is already running' }, { status: 409 });
-            await audit('legacy_registry_synced', `Legacy registry synced: ${result.entries} entries, ${result.with_github_id} with a GitHub ID, ${result.email_only} email only`);
-            return Response.json({ success: true, ...result, status: await legacyRegistryStatus(db) });
+            startSync(db, settings, audit);
+            return Response.json({ started: true, sync: syncJob }, { status: 202 });
         }
         if (body.action === 'check') {
             if (!(await legacyRegistryStatus(db)).entries)
