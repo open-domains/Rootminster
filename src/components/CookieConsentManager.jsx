@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Cookie, ShieldCheck } from 'lucide-react';
+import { Cookie, Megaphone, ShieldCheck } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { disableAnalytics, enableAnalytics, trackConsentPageView } from '@/lib/consent-analytics';
-import { readCookieConsent, saveCookieConsent } from '@/lib/cookie-consent';
+import { openAdConsentChoices, readCookieConsent, saveCookieConsent } from '@/lib/cookie-consent';
 
 export default function CookieConsentManager() {
   const location = useLocation();
@@ -52,7 +52,7 @@ export default function CookieConsentManager() {
               <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Cookie size={18} /></div>
               <div>
                 <h2 className="font-semibold text-foreground">Your Privacy Choices</h2>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">We use essential storage for sign-in and security. With your permission, we also use self-hosted Umami and Google Analytics to understand how the platform is used.</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">We use essential storage for sign-in and security. With your permission, we also use self-hosted Umami and Google Analytics to understand how the platform is used. Our guides and blog show ads from Google, which uses its own cookies; where the law requires it, Google asks for your ad choices separately.</p>
                 <Link to="/cookie-policy" className="mt-2 inline-block text-xs font-medium text-primary hover:underline">Read the Cookie Policy</Link>
               </div>
             </div>
@@ -68,7 +68,7 @@ export default function CookieConsentManager() {
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle className="flex items-center gap-2"><Cookie size={17} /> Cookie Settings</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">Choose whether optional analytics may run. You can change this choice at any time.</p>
+          <p className="text-sm text-muted-foreground">Choose whether optional analytics may run, and see how ads use cookies. You can change these choices at any time.</p>
           <div className="space-y-3 py-2">
             <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
               <div className="flex items-start gap-3">
@@ -78,9 +78,20 @@ export default function CookieConsentManager() {
               <span className="text-xs font-medium text-emerald-500">Always On</span>
             </div>
             <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-border p-4">
-              <div><p className="text-sm font-medium text-foreground">Analytics</p><p className="mt-1 text-xs text-muted-foreground">Umami and Google Analytics. Helps us measure visits and improve Rootminster.</p></div>
+              <div><p className="text-sm font-medium text-foreground">Analytics</p><p className="mt-1 text-xs text-muted-foreground">Umami and Google Analytics. Helps us measure visits and improve Open Domains.</p></div>
               <Switch checked={analytics} onCheckedChange={setAnalytics} aria-label="Allow analytics" />
             </label>
+            <div className="flex items-start gap-3 rounded-lg border border-border p-4">
+              <Megaphone size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground">Advertising</p>
+                <p className="mt-1 text-xs text-muted-foreground">Google serves ads on our guides and blog and may use cookies to personalise them. In the EEA, the UK and Switzerland, Google asks for your consent first. Elsewhere you can turn off personalised ads in Google's Ad Settings.</p>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium">
+                  <button type="button" onClick={() => { if (openAdConsentChoices()) setSettingsOpen(false); else window.open('https://adssettings.google.com', '_blank', 'noopener'); }} className="text-primary hover:underline">Change Ad Choices</button>
+                  <Link to="/cookie-policy#advertising" onClick={() => setSettingsOpen(false)} className="text-primary hover:underline">How Ads Use Cookies</Link>
+                </div>
+              </div>
+            </div>
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
             <Link to="/cookie-policy" onClick={() => setSettingsOpen(false)} className="self-center text-xs font-medium text-primary hover:underline">Full Cookie Policy</Link>

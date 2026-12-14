@@ -6,7 +6,10 @@ import App from '@/App.jsx'
 import '@/index.css'
 import '@/i18n'
 import { initializeClientGlitchTip } from '@/lib/glitchtip'
+import { initializeConsentMode } from '@/lib/consent-mode'
+import { readCookieConsent } from '@/lib/cookie-consent'
 
+initializeConsentMode(Boolean(readCookieConsent()?.analytics))
 initializeAppearance()
 initializeClientGlitchTip()
 
