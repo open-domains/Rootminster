@@ -112,7 +112,10 @@ export function PublicFooter() {
           </div>
         </div>
         <div className="border-t border-border pt-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <p className="text-muted-foreground text-xs">{t('footer.rights')}</p>
+          <div className="text-center sm:text-left">
+            <p className="text-muted-foreground text-xs">{t('footer.rights')}</p>
+            <p className="mt-1 text-muted-foreground text-xs">Operated in the United Kingdom · <a href="mailto:andrew@open-domains.com" className="hover:text-foreground">andrew@open-domains.com</a></p>
+          </div>
           <p className="text-muted-foreground text-xs">{t('footer.poweredBy')}</p>
         </div>
       </div>

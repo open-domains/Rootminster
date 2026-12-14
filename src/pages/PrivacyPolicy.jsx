@@ -23,6 +23,7 @@ export default function PrivacyPolicy() {
 
         <Section title="1. Introduction">
           <p>Open Domains (we, us or our) runs open-domains.com and the free subdomain service on it. The service is built on Rootminster, the open-source platform software we develop to run it, so you may see the Rootminster name in cookie names, API documentation and emails. This policy explains what personal data we collect, why we use it, who we share it with and the choices available to you.</p>
+          <p>Open Domains is operated from the United Kingdom and is the controller of the personal data described here. Our Terms of Service are governed by the laws of England and Wales. You can reach us at <a href="mailto:andrew@open-domains.com" className="text-primary hover:underline">andrew@open-domains.com</a>.</p>
         </Section>
         <Section title="2. Information We Collect">
           <p><strong className="text-foreground">Account data:</strong> your name, email address, authentication details, role, security settings and connected social or Discord identities.</p>
