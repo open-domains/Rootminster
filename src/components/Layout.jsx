@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { rootminster } from '@/api/rootminsterClient';
 import TosModal from '@/components/TosModal';
+import GithubMigratePrompt from '@/components/GithubMigratePrompt';
 import TwoFactorChallenge from '@/pages/TwoFactorChallenge';
 import TwoFactorSetup from '@/components/TwoFactorSetup';
 import CommandPalette from '@/components/CommandPalette';
@@ -282,6 +283,7 @@ export default function Layout() {
     <div className="min-h-screen bg-background text-foreground">
       <a className="skip-link" href="#main-content">Skip to Main Content</a>
       <TosModal open={showTos} isUpdate={tosIsUpdate} terms={currentTerms} onAccepted={(updatedUser) => { setUser(updatedUser); setShowTos(false); }} />
+      <GithubMigratePrompt user={user} ready={authChecked && !showTos} onUserChange={(fields) => setUser((current) => ({ ...current, ...fields }))} />
 
       <div className="flex min-h-screen">
         <ProductSidebar user={user} />
