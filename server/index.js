@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { access, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,14 +15,15 @@ import { registerEntityRoutes } from './routes/entity-routes.js';
 import { registerFunctionRoutes } from './core/function-runner.js';
 import { registerMcpRoutes } from './routes/mcp.js';
 import { shouldServeSpaFallback } from './core/static-fallback.js';
-import { publicSitemapEntries, resolveSeo } from '../shared/seo.js';
+import { isKnownAppPath, publicSitemapEntries, resolveSeo } from '../shared/seo.js';
+import { adsAllowedOnPath, adsenseScriptUrl, publicAdsConfig } from '../shared/ads.js';
 import { registerSetupRoutes } from './routes/setup.js';
 import { registerDiscordRoutes } from './integrations/discord.js';
 import { registerPublicApiRoutes } from './routes/public-api.js';
 import { getModuleConfig, registerModuleSettingsRoutes } from './core/module-settings.js';
 import { registerDesignRoutes } from './routes/design.js';
 import { resolvePublicBranding } from './lib/public-branding.js';
-import { contentSecurityPolicy } from './core/csp.js';
+import { CSP_NONCE_PLACEHOLDER, contentSecurityPolicy } from './core/csp.js';
 import { captureServerException, closeServerGlitchTip, configureServerGlitchTip, registerGlitchTipRoutes } from './integrations/glitchtip.js';
 import { backupRestoreInProgress } from './lib/backup-service.js';
 import { registerBackupRoutes } from './routes/backup-routes.js';
@@ -62,6 +64,10 @@ try {
 }
 
 await app.register(cookie);
+// Runs before helmet so the policy header and the page share one nonce.
+app.addHook('onRequest', async (_request, reply) => {
+  reply.raw.cspNonce = randomBytes(16).toString('base64');
+});
 await app.register(helmet, {
   contentSecurityPolicy: {
     directives: contentSecurityPolicy,
@@ -115,9 +121,9 @@ app.get('/api/health', async (_request, reply) => {
 });
 
 app.get('/api/config', async () => {
-  const [donations, google, github, discordOauth, discord, branding, glitchtip, socialSignupOnly] = await Promise.all([
+  const [donations, google, github, discordOauth, discord, branding, glitchtip, socialSignupOnly, adsense] = await Promise.all([
     getModuleConfig('donations'), getModuleConfig('google_oauth'), getModuleConfig('github_oauth'), getModuleConfig('discord_oauth'), getModuleConfig('discord_bot'),
-    getModuleConfig('branding'), getModuleConfig('glitchtip'), getModuleConfig('social_signup_only'),
+    getModuleConfig('branding'), getModuleConfig('glitchtip'), getModuleConfig('social_signup_only'), getModuleConfig('adsense'),
   ]);
   const publicBranding = resolvePublicBranding(branding, { discordInviteUrl: config.discordInviteUrl });
   return {
@@ -133,6 +139,7 @@ app.get('/api/config', async () => {
       tunnel: '/api/observability/envelope',
     } : { enabled: false },
     branding: publicBranding,
+    ads: publicAdsConfig(adsense),
   };
 });
 
@@ -167,8 +174,20 @@ try {
 if (hasDist) {
   const indexTemplate = await readFile(join(dist, 'index.html'), 'utf8');
   const escapeHtml = (value) => String(value).replace(/[&<>\"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
-  const renderIndex = (request) => {
-    const seo = resolveSeo(new URL(request.url, config.appUrl).pathname, config.appUrl);
+  const adsLoaderTag = async (pathname) => {
+    if (!adsAllowedOnPath(pathname)) return '';
+    try {
+      const ads = publicAdsConfig(await getModuleConfig('adsense'));
+      // Loaded once in the head of ad pages so AdSense can verify the site; the
+      // client loads it on demand when someone navigates in from another page.
+      return ads.enabled ? `<script async src="${escapeHtml(adsenseScriptUrl(ads.client))}" crossorigin="anonymous" nonce="${CSP_NONCE_PLACEHOLDER}"></script>` : '';
+    } catch {
+      return '';
+    }
+  };
+  const renderIndex = async (request, reply) => {
+    const pathname = new URL(request.url, config.appUrl).pathname;
+    const seo = resolveSeo(pathname, config.appUrl);
     const tags = [
       `<title>${escapeHtml(seo.title)}</title>`,
       `<meta name="description" content="${escapeHtml(seo.description)}">`,
@@ -186,8 +205,11 @@ if (hasDist) {
       `<meta name="twitter:title" content="${escapeHtml(seo.title)}">`,
       `<meta name="twitter:description" content="${escapeHtml(seo.description)}">`,
       `<meta name="twitter:image" content="${escapeHtml(seo.image)}">`,
-    ].join('\n    ');
-    return indexTemplate.replace('<!--rootminster-meta-->', tags);
+      await adsLoaderTag(pathname),
+    ].filter(Boolean).join('\n    ');
+    return indexTemplate
+      .replace('<!--rootminster-meta-->', tags)
+      .replaceAll(CSP_NONCE_PLACEHOLDER, reply.raw.cspNonce || '');
   };
 
   app.get('/robots.txt', async (_request, reply) => reply
@@ -195,8 +217,7 @@ if (hasDist) {
     .send(`User-agent: *\nAllow: /\nSitemap: ${new URL('/sitemap.xml', config.appUrl).href}\n`));
 
   app.get('/sitemap.xml', async (_request, reply) => {
-    const now = new Date().toISOString().slice(0, 10);
-    const urls = publicSitemapEntries(config.appUrl).map(({ loc }) => `  <url><loc>${escapeHtml(loc)}</loc><lastmod>${now}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>`).join('\n');
+    const urls = publicSitemapEntries(config.appUrl).map(({ loc, lastmod }) => `  <url><loc>${escapeHtml(loc)}</loc>${lastmod ? `<lastmod>${escapeHtml(lastmod)}</lastmod>` : ''}</url>`).join('\n');
     return reply.type('application/xml; charset=utf-8').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
   });
 
@@ -205,15 +226,20 @@ if (hasDist) {
     wildcard: false,
     etag: true,
     index: false,
+    // index.html is a template; it is only ever sent through renderIndex.
+    allowedPath: (pathName) => pathName !== '/index.html',
   });
 
-  app.get('/', async (request, reply) => reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-store').send(renderIndex(request)));
+  app.get('/', async (request, reply) => reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-store').send(await renderIndex(request, reply)));
 
-  app.setNotFoundHandler((request, reply) => {
+  app.setNotFoundHandler(async (request, reply) => {
     if (!shouldServeSpaFallback(request.url)) {
       return reply.header('Cache-Control', 'no-store').code(404).send({ error: 'Not found' });
     }
-    return reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-store').send(renderIndex(request));
+    // Unknown paths still get the app (so it can show its Page Not Found
+    // screen) but with a real 404 status instead of a soft 404.
+    const status = isKnownAppPath(new URL(request.url, config.appUrl).pathname) ? 200 : 404;
+    return reply.code(status).type('text/html; charset=utf-8').header('Cache-Control', 'no-store').send(await renderIndex(request, reply));
   });
 }
 

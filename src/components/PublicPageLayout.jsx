@@ -119,31 +119,3 @@ export function PublicFooter() {
     </footer>
   );
 }
-
-const PUB_ID = "ca-pub-3119327652471615";
-
-export function AdSenseBanner({ slot = "0000000000" }) {
-  return (
-    <div className="my-4 flex justify-center overflow-hidden">
-      <ins className="adsbygoogle"
-        style={{ display: 'block' }}
-        data-ad-client={PUB_ID}
-        data-ad-slot={slot}
-        data-ad-format="auto"
-        data-full-width-responsive="true" />
-    </div>
-  );
-}
-
-export function ArticleAdSense({ slot = "0000000001" }) {
-  return (
-    <div className="my-8 flex justify-center overflow-hidden">
-      <ins className="adsbygoogle"
-        style={{ display: 'block', textAlign: 'center' }}
-        data-ad-client={PUB_ID}
-        data-ad-slot={slot}
-        data-ad-format="fluid"
-        data-ad-layout="in-article" />
-    </div>
-  );
-}

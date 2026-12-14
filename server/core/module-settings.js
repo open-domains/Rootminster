@@ -131,7 +131,7 @@ export const MODULE_DEFINITIONS = Object.freeze({
       { key: 'support_url', label: 'Support URL', type: 'url' },
       { key: 'discord_invite_url', label: 'Discord support invite URL (discord.gg or discord.com/invite)', type: 'url' },
     ],
-    env: () => ({ enabled: false, platform_name: 'Open Domains', short_name: 'OpenDomains', logo_url: '/open-domains-icon.png', primary_color: '#2563eb', support_url: '/contact', discord_invite_url: config.discordInviteUrl }),
+    env: () => ({ enabled: false, platform_name: 'Open Domains', short_name: 'Open Domains', logo_url: '/open-domains-icon.png', primary_color: '#2563eb', support_url: '/contact', discord_invite_url: config.discordInviteUrl }),
   },
   cloudflare: {
     name: 'Cloudflare DNS', description: 'Cloudflare zones, DNS records and synchronisation.', defaultEnabled: true,
@@ -175,6 +175,22 @@ export const MODULE_DEFINITIONS = Object.freeze({
       { key: 'secret_key', label: 'Secret key', type: 'secret', required: true },
     ],
     env: () => ({ enabled: Boolean(config.turnstileSiteKey && config.turnstileSecret), site_key: config.turnstileSiteKey, secret_key: config.turnstileSecret }),
+  },
+  adsense: {
+    name: 'Google AdSense', description: 'Show AdSense ads on guides, blog posts and their index pages. Ads never show on the homepage, account, legal or tool pages, or to signed-in staff and admins.', defaultEnabled: false,
+    fields: [
+      { key: 'publisher_id', label: 'Publisher ID', type: 'text', required: true, description: 'Your AdSense client ID, such as ca-pub-3119327652471615. It must match the line in public/ads.txt.' },
+      { key: 'in_article_slot', label: 'In-article ad unit ID', type: 'text', description: 'Slot ID of an in-article ad unit, shown after the first few sections of each guide and post. Leave blank to show no ad there.' },
+      { key: 'article_end_slot', label: 'End-of-article ad unit ID', type: 'text', description: 'Slot ID of a display ad unit, shown before Related Articles.' },
+      { key: 'index_slot', label: 'Index page ad unit ID', type: 'text', description: 'Slot ID of a display ad unit, shown below the cards on the Guides and Blog pages.' },
+    ],
+    env: () => ({
+      enabled: false,
+      publisher_id: process.env.ADSENSE_PUBLISHER_ID || 'ca-pub-3119327652471615',
+      in_article_slot: process.env.ADSENSE_IN_ARTICLE_SLOT || '',
+      article_end_slot: process.env.ADSENSE_ARTICLE_END_SLOT || '',
+      index_slot: process.env.ADSENSE_INDEX_SLOT || '',
+    }),
   },
   donations: {
     name: 'Donations and Stripe', description: 'Stripe donations and donation-gated NS records.', defaultEnabled: false,
