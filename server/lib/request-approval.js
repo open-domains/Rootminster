@@ -1,9 +1,10 @@
 import { recordSetError, requestRecords, requestHostname, OPEN_REQUEST_STATUSES } from '../../shared/subdomain-requests.js';
 import { requestBundle, ensureRequestGroup } from './request-bundles.js';
 import { findNamespaceConflict } from './subdomain-ownership.js';
+import { assertDomainRecordCapacity, refreshDomainRequestCapacity } from './zone-record-limit.js';
 
 const fail = (message, status = 409) => { throw Object.assign(new Error(message), { status }); };
-export async function provisionRequestBundle(entities, target, user, adminNotes, cfFetch) {
+export async function provisionRequestBundle(entities, target, user, adminNotes, cfFetch, limitDeps) {
   const bundle = await requestBundle(entities, target);
   if (!bundle._requests.some(row => OPEN_REQUEST_STATUSES.includes(row.status)) || !bundle._requests.every(row => OPEN_REQUEST_STATUSES.includes(row.status) || (row.status === 'approved' && requestRecords(row).every(record => record.cloudflare_record_id)))) fail('This request is no longer open.');
   const hostname = requestHostname(bundle);
@@ -31,6 +32,11 @@ export async function provisionRequestBundle(entities, target, user, adminNotes,
   const allTypes = [...records.map(record => record.record_type), ...unrelated.map(record => record.type)];
   if (allTypes.includes('CNAME') && allTypes.length > 1) fail('A CNAME cannot coexist with other records at this hostname. Resolve the conflict before approval.');
   if (allTypes.includes('NS') && allTypes.some(type => type !== 'NS')) fail('NS delegation cannot coexist with other record types at this hostname.');
+  // Records an earlier, interrupted approval already created are in Cloudflare and count
+  // toward the domain's record total; only the ones still to be created need room.
+  const toCreate = bundle._requests.flatMap(row => requestRecords(row).map((record, index) =>
+    listed.result.some(item => item.id === record.cloudflare_record_id || item.comment === tag(row.id, index)) ? 0 : 1)).reduce((sum, value) => sum + value, 0);
+  await assertDomainRecordCapacity(domain, toCreate, { cfFetch, ...(limitDeps || {}) });
   await ensureRequestGroup(entities, bundle);
   const dnsRecords = [];
   for (const row of bundle._requests) {
@@ -70,5 +76,8 @@ export async function provisionRequestBundle(entities, target, user, adminNotes,
   if (ownerships.length) await entities.SubdomainOwnership.update(ownerships[0].id,ownership);
   else await entities.SubdomainOwnership.create(ownership);
   for (const row of bundle._requests) await entities.SubdomainRequest.update(row.id,{status:'approved',reviewed_by:user.full_name || user.email,reviewed_at:new Date().toISOString(),admin_notes:adminNotes || ''});
+  if (domain.max_dns_records || domain.requests_closed_for_capacity) {
+    await refreshDomainRequestCapacity(entities, domain, { cfFetch, ...(limitDeps || {}) }).catch(error => console.error('[record-limit] capacity refresh failed', error?.message || error));
+  }
   return { bundle, dnsRecords };
 }

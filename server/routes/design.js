@@ -8,6 +8,7 @@ import { getModuleConfig } from '../core/module-settings.js';
 import { randomToken, sha256 } from '../core/security.js';
 import { store } from '../core/store.js';
 import { escapeHtml } from '../lib/html.js';
+import { assertDomainRecordCapacity } from '../lib/zone-record-limit.js';
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -297,12 +298,13 @@ export async function registerDesignRoutes(app) {
       const pagesHostname = `${owner.toLowerCase()}.github.io`;
       const desired = new Set(GITHUB_PAGES_RECORDS.map(record => `${record.type}:${record.content.toLowerCase()}`));
       const conflicts = records.filter(record => record.type === 'CNAME' || (['A', 'AAAA'].includes(record.type) && (!desired.has(`${record.type}:${String(record.content).toLowerCase()}`) || record.proxied)));
-      for (const record of conflicts) await removeDnsRecord(anchor.zone_id, record);
       const satisfied = new Set(records.filter(record => !conflicts.includes(record) && desired.has(`${record.type}:${String(record.content).toLowerCase()}`) && !record.proxied).map(record => `${record.type}:${String(record.content).toLowerCase()}`));
+      const missing = GITHUB_PAGES_RECORDS.filter(record => !satisfied.has(`${record.type}:${record.content.toLowerCase()}`));
+      const [zoneDomain] = await store.filter('Domain', { zone_id: anchor.zone_id }, '-created_date', 1);
+      if (zoneDomain) await assertDomainRecordCapacity(zoneDomain, missing.length - conflicts.length);
+      for (const record of conflicts) await removeDnsRecord(anchor.zone_id, record);
       const created = [];
-      for (const record of GITHUB_PAGES_RECORDS) {
-        if (!satisfied.has(`${record.type}:${record.content.toLowerCase()}`)) created.push(await createPagesRecord(anchor, hostname, record, user));
-      }
+      for (const record of missing) created.push(await createPagesRecord(anchor, hostname, record, user));
       await store.create('AuditLog', { actor_email: user.email, actor_role: 'user', action: 'design_site_published', entity_type: 'DnsRecord', entity_id: created[0]?.id || anchor.id, description: `Published ${owner}/${repo} to ${hostname} with GitHub Pages A and AAAA records; preserved ${preview.preserved.length} compatible record(s)` }, { id: user.subject, email: user.email, role: 'user' });
       return { github_pages_hostname: pagesHostname, hostname, deployment_url: `https://${hostname}`, dns_records: GITHUB_PAGES_RECORDS, preserved_records: preview.preserved };
     } catch (error) {

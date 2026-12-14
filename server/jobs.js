@@ -14,6 +14,7 @@ import { syncFeeds } from './lib/threat-intel.js';
 import { scanLiveSubdomains } from './lib/threat-intel-scan.js';
 import { refreshShowcaseHealth } from './lib/showcase-health.js';
 import { createDiscordApi, createDiscordTickets } from './lib/discord-tickets.js';
+import { refreshAllDomainCapacity } from './lib/zone-record-limit.js';
 
 const systemActor = { id: null, email: 'system@rootminster.local', role: 'admin', full_name: 'Rootminster Jobs' };
 
@@ -77,6 +78,17 @@ cron.schedule('40 5 * * *', () => withAdvisoryLock('rootminster:showcaseHealth',
     if (summary.checked) console.log('[jobs] showcase health', summary);
   } catch (error) {
     console.error('[jobs] showcase health failed', error);
+  }
+}), { timezone: 'UTC' });
+// DNS record limits: close domains that are nearly full to new requests and reopen them once
+// records or open requests free up room. Changes in the app refresh this too; this catches the rest.
+cron.schedule('25 * * * *', () => withAdvisoryLock('rootminster:domainRecordCapacity', async () => {
+  try {
+    const results = await refreshAllDomainCapacity();
+    const changed = results.filter((result) => result.changed || result.error);
+    if (changed.length) console.log('[jobs] domain record capacity', changed);
+  } catch (error) {
+    console.error('[jobs] domain record capacity failed', error);
   }
 }), { timezone: 'UTC' });
 // Delete closed Discord ticket channels after the configured delay. The transcript stays.

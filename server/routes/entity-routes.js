@@ -62,7 +62,7 @@ function redact(user, entity, record) {
     const isDomainProvider = user?.role === 'domain_provider' && (record.provider_user_id === user?.id || record.provider_user_email === user?.email);
     const sensitiveFields = isDomainProvider
       ? ['zone_id', 'nameservers', 'reserved_names', 'notes', 'created_by']
-      : ['zone_id', 'nameservers', 'reserved_names', 'notes', 'last_synced', 'record_count', 'created_by'];
+      : ['zone_id', 'nameservers', 'reserved_names', 'notes', 'last_synced', 'record_count', 'max_dns_records', 'created_by'];
     for (const key of sensitiveFields) delete copy[key];
   }
   if (hidesStaffFields(user, entity)) {
