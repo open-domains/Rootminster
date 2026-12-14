@@ -278,6 +278,9 @@ export const rootminster = {
       const result = await request('/api/auth/me', { method: 'PATCH', body: data });
       return result.user;
     },
+    async githubMigratePrompt(action) {
+      return request('/api/auth/me/github-migrate-prompt', { method: 'POST', body: { action } });
+    },
     setToken(token) {
       if (typeof window !== 'undefined') window.localStorage.setItem(TOKEN_KEY, token);
     },

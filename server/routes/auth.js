@@ -14,6 +14,7 @@ import { passwordSignupAllowed } from '../lib/signup-policy.js';
 import { sendPasswordReset } from '../lib/password-reset.js';
 import { giveDonorRole } from '../lib/discord-donor-role.js';
 import { verificationEmail } from '../../shared/email-templates.js';
+import { githubMigratePromptUpdate } from '../lib/github-migrate-prompt.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -392,6 +393,18 @@ export async function registerAuthRoutes(app) {
     }
     const result = await pool.query('SELECT * FROM users WHERE id = $1', [user.id]);
     return { user: publicUser(serializeUser(result.rows[0])) };
+  });
+
+  // Remembers "Remind Me Later" / "Don't Show Again" on the popup that asks
+  // users without a linked GitHub account to migrate their old domains.
+  app.post('/api/auth/me/github-migrate-prompt', { config: { rateLimit: { max: 20, timeWindow: '15 minutes' } } }, async (request, reply) => {
+    const user = await authenticateRequest(request);
+    if (!user) return reply.code(401).send({ error: 'Unauthorized' });
+    if (user.impersonation?.active) return reply.code(403).send({ error: 'This action is unavailable during a view-as session' });
+    const update = githubMigratePromptUpdate(request.body?.action);
+    if (!update) return reply.code(400).send({ error: 'Unknown action' });
+    await pool.query('UPDATE users SET metadata = metadata || $1::jsonb, updated_at = now() WHERE id = $2', [JSON.stringify(update), user.id]);
+    return update;
   });
 
   app.post('/api/auth/logout', async (request, reply) => {
