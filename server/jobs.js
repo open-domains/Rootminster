@@ -94,7 +94,7 @@ cron.schedule('25 * * * *', () => withAdvisoryLock('rootminster:domainRecordCapa
 // Delete closed Discord ticket channels after the configured delay. The transcript stays.
 cron.schedule('50 * * * *', () => withAdvisoryLock('rootminster:discordTicketCleanup', async () => {
   try {
-    const bot = await getModuleConfig('discord', { fresh: true });
+    const bot = await getModuleConfig('discord_bot', { fresh: true });
     if (!bot.enabled || !bot.bot_token) return;
     const tickets = createDiscordTickets({ db: pool, database: store, settings: () => getModuleConfig('discord_tickets', { fresh: true }), api: createDiscordApi(bot.bot_token), botUserId: async () => bot.application_id });
     const summary = await tickets.pruneClosedChannels();

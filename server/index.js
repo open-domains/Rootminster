@@ -116,7 +116,7 @@ app.get('/api/health', async (_request, reply) => {
 
 app.get('/api/config', async () => {
   const [donations, google, github, discordOauth, discord, branding, glitchtip, socialSignupOnly] = await Promise.all([
-    getModuleConfig('donations'), getModuleConfig('google_oauth'), getModuleConfig('github_oauth'), getModuleConfig('discord_oauth'), getModuleConfig('discord'),
+    getModuleConfig('donations'), getModuleConfig('google_oauth'), getModuleConfig('github_oauth'), getModuleConfig('discord_oauth'), getModuleConfig('discord_bot'),
     getModuleConfig('branding'), getModuleConfig('glitchtip'), getModuleConfig('social_signup_only'),
   ]);
   const publicBranding = resolvePublicBranding(branding, { discordInviteUrl: config.discordInviteUrl });

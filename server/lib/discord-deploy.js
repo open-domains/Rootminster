@@ -61,7 +61,7 @@ export function createDiscordDeploys({
 
   async function allowed(actor) {
     const current = await settings();
-    if (!current?.enabled) fail('Discord redeploys are turned off. An admin can enable the Discord deploy module.');
+    if (!current?.enabled) fail('Discord redeploys are turned off. An admin can turn on /deploy in the Discord module.');
     if (!deployRoles(current.allowed_roles).includes(actor?.role)) {
       fail(current.allowed_roles === 'staff' ? 'Staff access required.' : 'Only admins can redeploy.');
     }

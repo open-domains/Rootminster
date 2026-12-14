@@ -125,7 +125,7 @@ export const commandList = (site) => [
 ];
 
 async function botConfigured() {
-  const bot = await getModuleConfig('discord');
+  const bot = await getModuleConfig('discord_bot');
   return bot.enabled && bot.application_id && bot.public_key && bot.bot_token ? bot : null;
 }
 

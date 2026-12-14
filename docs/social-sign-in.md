@@ -2,9 +2,9 @@
 
 Rootminster supports Google, GitHub and Discord sign-in. Each provider is an
 optional module under **Admin → Module Settings** (`google_oauth`,
-`github_oauth`, `discord_oauth`). A provider appears on the login and register
-pages, and under **Settings → Linked accounts**, only when its module is
-enabled with a client ID and secret.
+`github_oauth`, and **Discord sign-in** inside the `discord` module). A provider
+appears on the login and register pages, and under **Settings → Linked
+accounts**, only when it is enabled with a client ID and secret.
 
 ## Social-only sign-ups
 
@@ -26,8 +26,10 @@ with a client ID and secret, so sign-ups are never closed by accident.
 1. In the [Discord developer portal](https://discord.com/developers/applications),
    open (or create) an application and go to **OAuth2**.
 2. Add the redirect `https://your-host/api/auth/oauth/discord/callback`.
-3. Copy the client ID and client secret into the **Discord OAuth** module, or set
-   the legacy environment fallback:
+3. In the **Discord** module, turn on **Discord sign-in** and paste the client
+   secret. The client ID defaults to the module's application ID; fill in
+   **OAuth client ID** only if sign-in uses a different application. Or set the
+   legacy environment fallback:
 
    | Variable | Value |
    | --- | --- |
@@ -35,7 +37,7 @@ with a client ID and secret, so sign-ups are never closed by accident.
    | `DISCORD_CLIENT_SECRET` | OAuth2 client secret |
 
 The requested scopes are `identify email`. The same application can also run
-the [Discord bot](discord-bot.md); the bot module keeps its own settings.
+the [Discord bot](discord-bot.md), set up in the same module.
 
 Google and GitHub use `https://your-host/api/auth/oauth/google/callback` and
 `https://your-host/api/auth/oauth/github/callback`.

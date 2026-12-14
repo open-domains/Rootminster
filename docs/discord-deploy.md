@@ -47,7 +47,7 @@ Run history and script output are kept in `/var/lib/rootminster-deploy-runner` (
 
 ## Rootminster setup
 
-In **Administration → Modules → Discord deploy**:
+In **Administration → Modules → Discord**, turn on **Redeploy with /deploy** and set:
 
 | Setting | Value |
 | --- | --- |
@@ -56,7 +56,7 @@ In **Administration → Modules → Discord deploy**:
 | Who can redeploy | **Admins only** (default) or **Staff and admins**. |
 | Deploy log channel ID | Optional staff channel for start and finish messages. |
 
-The Discord bot module must be enabled. The `/deploy` command is registered when the API starts. To hide it from most members in Discord, limit it under **Server Settings → Integrations** as well; the server-side role check applies either way.
+The slash command bot must be turned on in the same module. The `/deploy` command is registered when the API starts. To hide it from most members in Discord, limit it under **Server Settings → Integrations** as well; the server-side role check applies either way.
 
 The same settings can come from `DEPLOY_RUNNER_URL`, `DEPLOY_RUNNER_SECRET`, `DEPLOY_ALLOWED_ROLES` and `DEPLOY_LOG_CHANNEL_ID`.
 

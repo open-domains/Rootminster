@@ -16,7 +16,7 @@ import InactiveAccountTestEmail from '@/components/InactiveAccountTestEmail';
 import DiscordDonorRoleSync from '@/components/DiscordDonorRoleSync';
 import LegacyRegistryPanel from '@/components/LegacyRegistryPanel';
 import LegacyRegistryBrowser from '@/components/LegacyRegistryBrowser';
-import { moduleCategory, moduleStatus } from '@/lib/module-presentation';
+import { fieldRequired, moduleCategory, moduleStatus } from '@/lib/module-presentation';
 
 const icons = { DNS: Cloud, Email: Mail, Authentication: KeyRound, Storage: Database, Monitoring: BarChart3, Integrations: MessageSquare, Payments: CreditCard, Appearance: Palette, Security: ShieldCheck, Infrastructure: Container };
 const statusStyles = {
@@ -99,12 +99,14 @@ function ModuleSettings({ module, encryptionConfigured, onSaved, onBack }) {
             <div className="border-b border-border px-6 py-5"><h2 className="font-semibold">{moduleCategory(module) === 'Security' ? 'Protection Settings' : 'Configuration Settings'}</h2><p className="mt-1 text-xs text-muted-foreground">Update this module’s configuration and save your changes.</p></div>
             <fieldset disabled={saving || testing || !encryptionConfigured} className="space-y-5 p-6">
               {!module.fields.length && <p className="text-sm text-muted-foreground">This module only needs the enable switch.</p>}
-        {module.fields.map((field) => {
+        {module.fields.map((field, index) => {
           const secret = field.type === 'secret';
+          const heading = field.section && field.section !== module.fields[index - 1]?.section ? field.section : null;
           return (
             <div key={field.key} className="space-y-1.5">
+              {heading && <h3 className={`text-xs font-semibold uppercase tracking-wide text-muted-foreground ${index ? 'border-t border-border pt-5' : ''}`}>{heading}</h3>}
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor={`${module.id}-${field.key}`} className="text-sm font-medium text-foreground">{field.label}{field.required ? ' *' : ''}</label>
+                <label htmlFor={`${module.id}-${field.key}`} className="text-sm font-medium text-foreground">{field.label}{fieldRequired(field, settings) ? ' *' : ''}</label>
                 {secret && field.configured && !settings[field.key] && <span className="flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400"><CheckCircle2 size={11} /> Secret Stored</span>}
               </div>
               {field.type === 'boolean' ? (

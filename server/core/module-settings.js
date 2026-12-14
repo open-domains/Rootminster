@@ -203,52 +203,60 @@ export const MODULE_DEFINITIONS = Object.freeze({
     ],
     env: () => ({ enabled: Boolean(config.githubClientId && config.githubClientSecret), client_id: config.githubClientId, client_secret: config.githubClientSecret, registry_url: config.githubRegistryUrl, registry_repo: process.env.GITHUB_REGISTRY_REPO || 'open-domains/register', registry_token: process.env.GITHUB_REGISTRY_TOKEN || '' }),
   },
-  discord_oauth: {
-    name: 'Discord OAuth', description: 'Allow users to register, sign in and link their account with Discord.', defaultEnabled: false,
-    fields: [
-      { key: 'client_id', label: 'Client ID', type: 'text', required: true },
-      { key: 'client_secret', label: 'Client secret', type: 'secret', required: true },
-    ],
-    env: () => ({ enabled: Boolean(config.discordClientId && config.discordClientSecret), client_id: config.discordClientId, client_secret: config.discordClientSecret }),
-  },
   social_signup_only: {
     name: 'Social-only sign-ups', description: 'Only let new users sign up with Google, GitHub or Discord. Creating an account with an email and password is turned off, including through the API. Existing password accounts can still sign in, verify their email and reset their password. Needs at least one sign-in provider module set up.', defaultEnabled: false,
     fields: [], env: () => ({ enabled: false }),
   },
   discord: {
-    name: 'Discord bot', description: 'Signed slash commands for users and staff request management.', defaultEnabled: false,
+    name: 'Discord', description: 'Discord sign-in, the slash command bot, support tickets, donor roles and /deploy, all from one Discord application. Turn on the parts you use below.', defaultEnabled: false,
     fields: [
-      { key: 'application_id', label: 'Application ID', type: 'text', required: true },
-      { key: 'public_key', label: 'Public key', type: 'secret', required: true },
-      { key: 'bot_token', label: 'Bot token', type: 'secret', required: true },
-      { key: 'guild_id', label: 'Development guild ID', type: 'text' },
-      { key: 'donor_role_id', label: 'Donor role ID', type: 'text', description: 'Optional. Donors, including legacy donors, get this role when they donate, when they link Discord, and when you press Sync Donor Roles. The bot needs Manage Roles, and its own role must sit above this one.' },
-      { key: 'donor_guild_id', label: 'Donor role server ID', type: 'text', description: 'The server that has the donor role. Leave blank to use the development guild ID.' },
+      { key: 'application_id', label: 'Application ID', type: 'text', required: true, section: 'Application', description: 'From the Discord developer portal. Also used as the OAuth client ID unless you set one below.' },
+      { key: 'sign_in_enabled', label: 'Discord sign-in', type: 'boolean', section: 'Sign-In', description: 'Let users register, sign in and link their account with Discord.' },
+      { key: 'oauth_client_id', label: 'OAuth client ID', type: 'text', section: 'Sign-In', description: 'Leave blank to use the application ID.' },
+      { key: 'oauth_client_secret', label: 'OAuth client secret', type: 'secret', section: 'Sign-In', requiredWhen: ['sign_in_enabled'] },
+      { key: 'bot_enabled', label: 'Slash command bot', type: 'boolean', section: 'Bot', description: 'Signed slash commands for users and staff request management. Tickets, donor roles and /deploy need it.' },
+      { key: 'public_key', label: 'Public key', type: 'secret', section: 'Bot', requiredWhen: ['bot_enabled'] },
+      { key: 'bot_token', label: 'Bot token', type: 'secret', section: 'Bot', requiredWhen: ['bot_enabled'] },
+      { key: 'guild_id', label: 'Development guild ID', type: 'text', section: 'Bot' },
+      { key: 'donor_role_id', label: 'Donor role ID', type: 'text', section: 'Donor Role', description: 'Optional. Donors, including legacy donors, get this role when they donate, when they link Discord, and when you press Sync Donor Roles. The bot needs Manage Roles, and its own role must sit above this one.' },
+      { key: 'donor_guild_id', label: 'Donor role server ID', type: 'text', section: 'Donor Role', description: 'The server that has the donor role. Leave blank to use the development guild ID.' },
+      { key: 'tickets_enabled', label: 'Support tickets', type: 'boolean', section: 'Tickets', description: 'Support tickets in Discord with intake questions and subdomain selection from the linked account.' },
+      { key: 'open_category_id', label: 'Open tickets category ID', type: 'text', section: 'Tickets', requiredWhen: ['tickets_enabled'], description: 'Each ticket gets its own private channel in this category. The bot needs Manage Channels, Manage Roles, View Channel, Send Messages, Read Message History and Embed Links on it.' },
+      { key: 'closed_category_id', label: 'Closed tickets category ID', type: 'text', section: 'Tickets', requiredWhen: ['tickets_enabled'], description: 'Closed ticket channels move here and become read-only: the ticket opener and staff can still read them but not post. A category holds at most 50 channels, so set an automatic delete below.' },
+      { key: 'staff_role_id', label: 'Staff role ID', type: 'text', section: 'Tickets', description: 'Can see and reply in every open ticket, and is pinged when one opens.' },
+      { key: 'transcript_channel_id', label: 'Transcript log channel ID', type: 'text', section: 'Tickets', description: 'Optional staff-only channel that receives a transcript file when a ticket closes. Transcripts are always kept on the Tickets page.' },
+      { key: 'delete_closed_after_days', label: 'Delete closed ticket channels after (days)', type: 'number', min: 0, max: 365, step: 1, section: 'Tickets', description: '0 keeps closed channels. The saved transcript is kept either way.' },
+      { key: 'max_open_tickets', label: 'Open tickets per user', type: 'number', min: 1, max: 10, step: 1, section: 'Tickets' },
+      { key: 'ticket_categories', label: 'Categories and questions', type: 'textarea', section: 'Tickets', description: 'One category per line: "Name: first question | second question". Up to 10 categories and 5 questions each; questions are cut to 45 characters.' },
+      { key: 'deploy_enabled', label: 'Redeploy with /deploy', type: 'boolean', section: 'Deploy', description: 'Lets admins, or staff, redeploy the site with /deploy in Discord. Runs the update script through the deploy runner on the server.' },
+      { key: 'deploy_runner_url', label: 'Deploy runner URL', type: 'url', section: 'Deploy', requiredWhen: ['deploy_enabled'], description: 'Where the app reaches the runner on the host, for example http://host.docker.internal:9787. See docs/discord-deploy.md.' },
+      { key: 'deploy_shared_secret', label: 'Runner shared secret', type: 'secret', section: 'Deploy', requiredWhen: ['deploy_enabled'], description: 'Must match DEPLOY_RUNNER_SECRET on the server. At least 32 characters.' },
+      { key: 'deploy_allowed_roles', label: 'Who can redeploy', type: 'select', section: 'Deploy', options: [{ value: 'admin', label: 'Admins only' }, { value: 'staff', label: 'Staff and admins' }] },
+      { key: 'deploy_log_channel_id', label: 'Deploy log channel ID', type: 'text', section: 'Deploy', description: 'Optional staff channel that gets a message when a redeploy starts and finishes.' },
     ],
-    env: () => ({ enabled: config.discordBot.enabled, application_id: config.discordBot.applicationId, public_key: config.discordBot.publicKey, bot_token: config.discordBot.token, guild_id: config.discordBot.guildId, donor_role_id: process.env.DISCORD_DONOR_ROLE_ID || '', donor_guild_id: process.env.DISCORD_DONOR_GUILD_ID || '' }),
-  },
-  discord_tickets: {
-    name: 'Discord tickets', description: 'Support tickets in Discord with intake questions and subdomain selection from the linked Rootminster account. Needs the Discord bot module.', defaultEnabled: false,
-    fields: [
-      { key: 'open_category_id', label: 'Open tickets category ID', type: 'text', required: true, description: 'Each ticket gets its own private channel in this category. The bot needs Manage Channels, Manage Roles, View Channel, Send Messages, Read Message History and Embed Links on it.' },
-      { key: 'closed_category_id', label: 'Closed tickets category ID', type: 'text', required: true, description: 'Closed ticket channels move here and become read-only: the ticket opener and staff can still read them but not post. A category holds at most 50 channels, so set an automatic delete below.' },
-      { key: 'staff_role_id', label: 'Staff role ID', type: 'text', description: 'Can see and reply in every open ticket, and is pinged when one opens.' },
-      { key: 'transcript_channel_id', label: 'Transcript log channel ID', type: 'text', description: 'Optional staff-only channel that receives a transcript file when a ticket closes. Transcripts are always kept on the Tickets page.' },
-      { key: 'delete_closed_after_days', label: 'Delete closed ticket channels after (days)', type: 'number', min: 0, max: 365, step: 1, description: '0 keeps closed channels. The saved transcript is kept either way.' },
-      { key: 'max_open_tickets', label: 'Open tickets per user', type: 'number', min: 1, max: 10, step: 1 },
-      { key: 'categories', label: 'Categories and questions', type: 'textarea', description: 'One category per line: "Name: first question | second question". Up to 10 categories and 5 questions each; questions are cut to 45 characters.' },
-    ],
-    env: () => ({ enabled: false, open_category_id: '', closed_category_id: '', staff_role_id: '', transcript_channel_id: '', delete_closed_after_days: 14, max_open_tickets: 3, categories: DEFAULT_TICKET_CATEGORIES }),
-  },
-  discord_deploy: {
-    name: 'Discord deploy', description: 'Lets admins, or staff, redeploy the site with /deploy in Discord. Runs the update script through the deploy runner on the server. Needs the Discord bot module.', defaultEnabled: false,
-    fields: [
-      { key: 'runner_url', label: 'Deploy runner URL', type: 'url', required: true, description: 'Where the app reaches the runner on the host, for example http://host.docker.internal:9787. See docs/discord-deploy.md.' },
-      { key: 'shared_secret', label: 'Runner shared secret', type: 'secret', required: true, description: 'Must match DEPLOY_RUNNER_SECRET on the server. At least 32 characters.' },
-      { key: 'allowed_roles', label: 'Who can redeploy', type: 'select', options: [{ value: 'admin', label: 'Admins only' }, { value: 'staff', label: 'Staff and admins' }] },
-      { key: 'log_channel_id', label: 'Deploy log channel ID', type: 'text', description: 'Optional staff channel that gets a message when a redeploy starts and finishes.' },
-    ],
-    env: () => ({ enabled: Boolean(process.env.DEPLOY_RUNNER_URL && process.env.DEPLOY_RUNNER_SECRET), runner_url: process.env.DEPLOY_RUNNER_URL || '', shared_secret: process.env.DEPLOY_RUNNER_SECRET || '', allowed_roles: process.env.DEPLOY_ALLOWED_ROLES === 'staff' ? 'staff' : 'admin', log_channel_id: process.env.DEPLOY_LOG_CHANNEL_ID || '' }),
+    env: () => {
+      const signIn = Boolean(config.discordClientId && config.discordClientSecret);
+      const deploy = Boolean(process.env.DEPLOY_RUNNER_URL && process.env.DEPLOY_RUNNER_SECRET);
+      return {
+        enabled: config.discordBot.enabled || signIn,
+        application_id: config.discordBot.applicationId || config.discordClientId,
+        sign_in_enabled: signIn,
+        bot_enabled: config.discordBot.enabled,
+        oauth_client_id: config.discordClientId && config.discordClientId !== config.discordBot.applicationId ? config.discordClientId : '',
+        oauth_client_secret: config.discordClientSecret,
+        public_key: config.discordBot.publicKey,
+        bot_token: config.discordBot.token,
+        guild_id: config.discordBot.guildId,
+        donor_role_id: process.env.DISCORD_DONOR_ROLE_ID || '',
+        donor_guild_id: process.env.DISCORD_DONOR_GUILD_ID || '',
+        tickets_enabled: false, open_category_id: '', closed_category_id: '', staff_role_id: '', transcript_channel_id: '', delete_closed_after_days: 14, max_open_tickets: 3, ticket_categories: DEFAULT_TICKET_CATEGORIES,
+        deploy_enabled: deploy,
+        deploy_runner_url: process.env.DEPLOY_RUNNER_URL || '',
+        deploy_shared_secret: process.env.DEPLOY_RUNNER_SECRET || '',
+        deploy_allowed_roles: process.env.DEPLOY_ALLOWED_ROLES === 'staff' ? 'staff' : 'admin',
+        deploy_log_channel_id: process.env.DEPLOY_LOG_CHANNEL_ID || '',
+      };
+    },
   },
   mcp: {
     name: 'MCP server', description: 'Role-aware ChatGPT and Claude account tools.', defaultEnabled: true,
@@ -287,6 +295,52 @@ export const MODULE_DEFINITIONS = Object.freeze({
   },
 });
 
+// The Discord module holds sign-in, the bot, tickets and /deploy together.
+// These read-only views give each part the settings shape it has always used.
+const discordBotReady = (discord) => Boolean(discord.enabled && discord.bot_enabled && discord.application_id && discord.public_key && discord.bot_token);
+const MODULE_VIEWS = Object.freeze({
+  discord_bot: {
+    from: 'discord',
+    view: (discord) => ({
+      enabled: discordBotReady(discord),
+      application_id: discord.application_id, public_key: discord.public_key, bot_token: discord.bot_token, guild_id: discord.guild_id,
+      donor_role_id: discord.donor_role_id, donor_guild_id: discord.donor_guild_id,
+    }),
+  },
+  discord_oauth: {
+    from: 'discord',
+    view: (discord) => ({
+      enabled: Boolean(discord.enabled && discord.sign_in_enabled),
+      client_id: discord.oauth_client_id || discord.application_id,
+      client_secret: discord.oauth_client_secret,
+    }),
+  },
+  discord_tickets: {
+    from: 'discord',
+    view: (discord) => ({
+      enabled: Boolean(discordBotReady(discord) && discord.tickets_enabled),
+      open_category_id: discord.open_category_id, closed_category_id: discord.closed_category_id, staff_role_id: discord.staff_role_id,
+      transcript_channel_id: discord.transcript_channel_id, delete_closed_after_days: discord.delete_closed_after_days,
+      max_open_tickets: discord.max_open_tickets, categories: discord.ticket_categories,
+    }),
+  },
+  discord_deploy: {
+    from: 'discord',
+    view: (discord) => ({
+      enabled: Boolean(discordBotReady(discord) && discord.deploy_enabled),
+      runner_url: discord.deploy_runner_url, shared_secret: discord.deploy_shared_secret,
+      allowed_roles: discord.deploy_allowed_roles, log_channel_id: discord.deploy_log_channel_id,
+    }),
+  },
+});
+
+// A field is required when the module is on and, for requiredWhen, when any of
+// the named switches is on too.
+function fieldRequired(field, values) {
+  if (field.required) return true;
+  return Boolean(field.requiredWhen?.some((key) => values[key] === true));
+}
+
 function secretKeys(definition) {
   return new Set(definition.fields.filter((field) => field.type === 'secret').map((field) => field.key));
 }
@@ -312,6 +366,8 @@ async function storedModule(id) {
 }
 
 export async function getModuleConfig(id, { fresh = false } = {}) {
+  const moduleView = MODULE_VIEWS[id];
+  if (moduleView) return moduleView.view(await getModuleConfig(moduleView.from, { fresh }));
   const definition = MODULE_DEFINITIONS[id];
   if (!definition) throw Object.assign(new Error('Unknown module'), { status: 404 });
   const cached = cache.get(id);
@@ -361,8 +417,11 @@ export async function saveModule(id, input, actor, { importEnvironment = false }
       output[field.key] = normaliseField(field, supplied === undefined ? (current[field.key] ?? environment[field.key]) : supplied);
     }
   }
+  if (id === 'discord' && output.enabled && !output.bot_enabled && (output.tickets_enabled || output.deploy_enabled)) {
+    throw Object.assign(new Error('Turn on the slash command bot before support tickets or /deploy'), { status: 400 });
+  }
   if (output.enabled) {
-    const missing = definition.fields.filter((field) => field.required && !output[field.key]).map((field) => field.label);
+    const missing = definition.fields.filter((field) => fieldRequired(field, output) && !output[field.key]).map((field) => field.label);
     if (missing.length) throw Object.assign(new Error(`Configure ${missing.join(', ')} before enabling ${definition.name}`), { status: 400 });
   }
   if (id === 'glitchtip' && output.enabled) {
@@ -374,11 +433,11 @@ export async function saveModule(id, input, actor, { importEnvironment = false }
     const mailbox = await resolveHostingerMailbox({ ...output, api_token: decryptSettingSecret(output.api_token) });
     output.mailbox_resource_id = mailbox.resourceId;
   }
-  if (id === 'discord_deploy' && output.enabled) {
+  if (id === 'discord' && output.enabled && output.deploy_enabled) {
     let url;
-    try { url = new URL(output.runner_url); } catch { url = null; }
+    try { url = new URL(output.deploy_runner_url); } catch { url = null; }
     if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw Object.assign(new Error('Deploy runner URL must be an http or https address'), { status: 400 });
-    if (decryptSettingSecret(output.shared_secret).length < 32) throw Object.assign(new Error('Runner shared secret must be at least 32 characters'), { status: 400 });
+    if (decryptSettingSecret(output.deploy_shared_secret).length < 32) throw Object.assign(new Error('Runner shared secret must be at least 32 characters'), { status: 400 });
   }
   if (id === 'discord') {
     const { validateDonorRoleSettings } = await import('../lib/discord-donor-role.js');
@@ -386,7 +445,7 @@ export async function saveModule(id, input, actor, { importEnvironment = false }
   }
   if (id === 'social_signup_only' && output.enabled) {
     const { configuredSocialProviders } = await import('../lib/signup-policy.js');
-    if (!(await configuredSocialProviders({ fresh: true })).length) throw Object.assign(new Error('Set up the Google, GitHub or Discord OAuth module before turning on social-only sign-ups'), { status: 400 });
+    if (!(await configuredSocialProviders({ fresh: true })).length) throw Object.assign(new Error('Set up Google, GitHub or Discord sign-in before turning on social-only sign-ups'), { status: 400 });
   }
   if (id === 'r2_backup' && output.enabled) {
     const { validateR2Settings } = await import('../lib/backup-service.js');
@@ -397,6 +456,59 @@ export async function saveModule(id, input, actor, { importEnvironment = false }
   else await store.create('PlatformSettings', data, actor);
   cache.delete(id);
   return getModuleConfig(id, { fresh: true });
+}
+
+// Discord sign-in, tickets and /deploy used to be separate modules. Fold any
+// saved copies into the Discord module and delete them. Secrets stay encrypted
+// with the same key, so they are copied as they are.
+const LEGACY_DISCORD_MODULES = Object.freeze({
+  discord_oauth: { enabled: 'sign_in_enabled', client_id: 'oauth_client_id', client_secret: 'oauth_client_secret' },
+  discord_tickets: {
+    enabled: 'tickets_enabled', open_category_id: 'open_category_id', closed_category_id: 'closed_category_id', staff_role_id: 'staff_role_id',
+    transcript_channel_id: 'transcript_channel_id', delete_closed_after_days: 'delete_closed_after_days', max_open_tickets: 'max_open_tickets', categories: 'ticket_categories',
+  },
+  discord_deploy: { enabled: 'deploy_enabled', runner_url: 'deploy_runner_url', shared_secret: 'deploy_shared_secret', allowed_roles: 'deploy_allowed_roles', log_channel_id: 'deploy_log_channel_id' },
+});
+
+export async function mergeLegacyDiscordModules() {
+  const legacy = {};
+  for (const id of Object.keys(LEGACY_DISCORD_MODULES)) {
+    const rows = await store.filter('PlatformSettings', { key: `${MODULE_PREFIX}${id}` }, '-created_date', 10);
+    if (rows.length) legacy[id] = { rows, value: (() => { try { return JSON.parse(rows[0].value || '{}'); } catch { return {}; } })() };
+  }
+  const definition = MODULE_DEFINITIONS.discord;
+  const existing = await storedModule('discord');
+  // A saved bot from before the merge has no bot switch yet: its old on/off becomes it.
+  const needsBotSwitch = Boolean(existing && existing.value.bot_enabled === undefined);
+  if (!Object.keys(legacy).length && !needsBotSwitch) return { merged: [] };
+  let merged;
+  if (existing) {
+    merged = { ...existing.value, bot_enabled: Boolean(existing.value.bot_enabled ?? existing.value.enabled) };
+  } else {
+    // The bot ran from environment variables. Keep them, encrypting the secrets.
+    const environment = definition.env();
+    const secrets = secretKeys(definition);
+    merged = { ...environment, sign_in_enabled: false, deploy_enabled: false };
+    for (const key of secrets) merged[key] = environment[key] ? encryptSettingSecret(environment[key]) : '';
+  }
+  for (const [id, { value }] of Object.entries(legacy)) {
+    for (const [from, to] of Object.entries(LEGACY_DISCORD_MODULES[id])) {
+      if (value[from] !== undefined) merged[to] = from === 'enabled' ? value[from] === true : value[from];
+    }
+  }
+  if (legacy.discord_oauth) {
+    if (!merged.application_id) merged.application_id = merged.oauth_client_id || '';
+    if (merged.oauth_client_id === merged.application_id) merged.oauth_client_id = '';
+  }
+  merged.enabled = Boolean(existing?.value.enabled || merged.sign_in_enabled || merged.tickets_enabled || merged.deploy_enabled);
+  const data = { key: `${MODULE_PREFIX}discord`, value: JSON.stringify(merged), description: `${definition.name} module configuration` };
+  if (existing?.record) await store.update('PlatformSettings', existing.record.id, data);
+  else await store.create('PlatformSettings', data);
+  for (const { rows } of Object.values(legacy)) {
+    for (const row of rows) await store.delete('PlatformSettings', row.id);
+  }
+  cache.delete('discord');
+  return { merged: Object.keys(legacy) };
 }
 
 function adminView(id, definition, runtime, stored) {
