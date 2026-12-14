@@ -20,7 +20,7 @@ export default function SetupWebsiteForFree() {
       <H2>What You Actually Need</H2>
       <P>Before diving in, let's separate the necessities from the nice-to-haves:</P>
       <UL>
-        <LI><strong>A domain name</strong> — Either get a free subdomain (like <InlineCode>yourproject.is-a.dev</InlineCode>) or buy a <InlineCode>.com</InlineCode> for ~£10/year</LI>
+        <LI><strong>A domain name</strong> — Either get a free subdomain (like <InlineCode>yourproject.is-cool.dev</InlineCode>) or buy a <InlineCode>.com</InlineCode> for ~£10/year</LI>
         <LI><strong>Somewhere to host your files</strong> — There are excellent free options</LI>
         <LI><strong>SSL certificate</strong> — Completely free through Let's Encrypt or your hosting provider</LI>
         <LI><strong>A website to deploy</strong> — Your HTML/CSS/JS files, or a framework project</LI>
@@ -29,7 +29,7 @@ export default function SetupWebsiteForFree() {
       <H2>Option 1: The Completely Free Stack</H2>
       <P>This is the stack that costs you nothing, works reliably, and is used by tens of thousands of developers:</P>
       <UL>
-        <LI><strong>Domain:</strong> Free subdomain from <Link to="/dashboard" className="text-indigo-400 hover:text-indigo-300">Open Domains</Link> (e.g., <InlineCode>yourproject.is-a.dev</InlineCode>)</LI>
+        <LI><strong>Domain:</strong> Free subdomain from <Link to="/dashboard" className="text-indigo-400 hover:text-indigo-300">Open Domains</Link> (e.g., <InlineCode>yourproject.is-cool.dev</InlineCode>)</LI>
         <LI><strong>Hosting:</strong> Vercel, Netlify, or Cloudflare Pages (all have free tiers)</LI>
         <LI><strong>SSL:</strong> Automatically provisioned by your hosting platform</LI>
         <LI><strong>CDN:</strong> Built into all three hosting platforms above</LI>
@@ -68,7 +68,7 @@ npm run build     # Build for deployment (outputs to /dist)`}
       <P>For automatic deployments on every code push, connect a GitHub repository instead.</P>
 
       <H2>Step 3: Get Your Free Subdomain</H2>
-      <P>Visit Open Domains and request a subdomain. You'll get a URL like <InlineCode>myproject.is-a.dev</InlineCode>. Then create a CNAME record pointing it to your Netlify/Vercel deployment URL.</P>
+      <P>Visit Open Domains and request a subdomain. You'll get a URL like <InlineCode>myproject.is-cool.dev</InlineCode>. Then create a CNAME record pointing it to your Netlify/Vercel deployment URL.</P>
 
       <H2>Step 4: Connect the Domain to Your Hosting</H2>
       <CodeBlock label="Add Custom Domain on Netlify/Vercel">
@@ -83,7 +83,7 @@ Type: CNAME
 Name: myproject   (your subdomain)
 Value: yoursite.netlify.app`}
       </CodeBlock>
-      <P>SSL is automatically provisioned — your site will be live at <InlineCode>https://myproject.is-a.dev</InlineCode> within minutes of DNS propagating.</P>
+      <P>SSL is automatically provisioned — your site will be live at <InlineCode>https://myproject.is-cool.dev</InlineCode> within minutes of DNS propagating.</P>
 
       <H2>When to Pay for Hosting</H2>
       <P>Free hosting is great for personal projects, portfolios, and experiments. Consider paying when:</P>

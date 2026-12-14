@@ -56,7 +56,7 @@ docs.example.com      → Documentation`}
 
       <H2>Getting a Free Subdomain</H2>
       <P>
-        If you don't have your own domain yet, you can get a free, professional subdomain through Open Domains. Subdomains like <InlineCode>myproject.is-a.dev</InlineCode> are hosted on Cloudflare's DNS network, reviewed by a real person, and completely free.
+        If you don't have your own domain yet, you can get a free, professional subdomain through Open Domains. Subdomains like <InlineCode>myproject.is-cool.dev</InlineCode> are hosted on Cloudflare's DNS network, reviewed by a real person, and completely free.
       </P>
       <div className="mt-4 mb-6">
         <Link to="/dashboard" className="inline-block bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg text-sm font-semibold transition-colors">

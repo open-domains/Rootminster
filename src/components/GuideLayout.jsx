@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
-import { PublicNav, PublicFooter, AdSenseBanner } from './PublicPageLayout';
+import { PublicNav, PublicFooter } from './PublicPageLayout';
 
 const GUIDE_NAV = [
   {
@@ -66,7 +66,6 @@ export default function GuideLayout({ children, title, description, category, la
   return (
     <div className="bg-slate-950 min-h-screen text-white">
       <PublicNav />
-      <AdSenseBanner slot="1111111111" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         {/* Breadcrumb */}
@@ -124,7 +123,7 @@ export default function GuideLayout({ children, title, description, category, la
                 {lastUpdated && <p className="text-slate-600 text-xs mt-3">Last Updated: {lastUpdated}</p>}
               </div>
             )}
-            <article className="prose-guide">
+            <article className="prose-guide" translate="yes">
               {children}
             </article>
           </main>

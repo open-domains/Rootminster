@@ -1,14 +1,13 @@
 import { Link } from 'react-router-dom';
-import { PublicNav, PublicFooter, AdSenseBanner } from './PublicPageLayout';
+import { PublicNav, PublicFooter } from './PublicPageLayout';
 import { Calendar, Tag, ArrowLeft } from 'lucide-react';
 
 export default function BlogLayout({ children, title, description, author, date, category, tags, readTime }) {
   return (
     <div className="bg-slate-950 min-h-screen text-white">
       <PublicNav />
-      <AdSenseBanner slot="3333333333" />
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10" translate="yes">
         <Link to="/blog" className="inline-flex items-center gap-2 text-slate-400 hover:text-white text-sm transition-colors mb-8">
           <ArrowLeft size={14} /> Back to Blog
         </Link>

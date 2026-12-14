@@ -89,7 +89,7 @@ export const config = Object.freeze({
     password: process.env.SMTP_PASSWORD || '',
     from: process.env.SMTP_FROM || 'Open Domains <no-reply@open-domains.com>',
   },
-  contactEmail: process.env.CONTACT_EMAIL || 'hello@open-domains.net',
+  contactEmail: process.env.CONTACT_EMAIL || 'andrew@open-domains.com',
   cloudflareToken: process.env.CLOUDFLARE_API_TOKEN || '',
   turnstileSecret: process.env.TURNSTILE_SECRET_KEY || process.env.RECAPTCHA_SECRET_KEY || '',
   turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || process.env.RECAPTCHA_SITE_KEY || '',

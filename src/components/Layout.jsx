@@ -254,7 +254,7 @@ export default function Layout() {
 
   if (maintenanceMode && !isAdmin) return (
     <div className="fixed inset-0 flex flex-col items-center justify-center bg-background px-6 text-center">
-      <Wrench size={30} className="mb-5 text-primary" /><h1 className="text-xl font-semibold">Maintenance</h1><p className="mt-2 max-w-md text-sm text-muted-foreground">{maintenanceMessage || 'OpenDomains is temporarily unavailable while maintenance is completed.'}</p>
+      <Wrench size={30} className="mb-5 text-primary" /><h1 className="text-xl font-semibold">Maintenance</h1><p className="mt-2 max-w-md text-sm text-muted-foreground">{maintenanceMessage || 'Open Domains is temporarily unavailable while maintenance is completed.'}</p>
       <DiscordSupportNote className="mt-4" />
       <button onClick={() => rootminster.auth.logout()} className="mt-6 text-sm text-muted-foreground underline">Sign Out</button>
     </div>

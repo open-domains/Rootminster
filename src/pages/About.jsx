@@ -57,6 +57,12 @@ export default function About() {
           </section>
 
           <section>
+            <h2 className="text-xl font-bold text-white mb-3">Who Runs Open Domains and How It Is Funded</h2>
+            <p className="text-slate-400 leading-relaxed">Open Domains is run by the Open Domains team, the same people who maintain the <a href="https://github.com/open-domains" target="_blank" rel="noopener noreferrer" className="text-indigo-300 hover:underline">open-domains</a> projects on GitHub. The site runs on Rootminster, the platform software we build to review requests and manage DNS, which is why you may see the Rootminster name in cookie names, emails and the API documentation. Open Domains is the service; Rootminster is the software behind it.</p>
+            <p className="text-slate-400 leading-relaxed mt-3">The service is free. Its running costs are covered by donations and by ads from Google on our guides and blog. We never put ads on your subdomain or your website, and the homepage, dashboard and account pages carry no ads. Our <Link to="/privacy-policy" className="text-indigo-300 hover:underline">Privacy Policy</Link> and <Link to="/cookie-policy" className="text-indigo-300 hover:underline">Cookie Policy</Link> explain how ads use cookies and how to opt out.</p>
+          </section>
+
+          <section>
             <h2 className="text-xl font-bold text-white mb-3">Fair Usage</h2>
             <p className="text-slate-400 leading-relaxed">Open Domains is provided as a free service. We ask users to use it fairly — don't hoard subdomains you don't need, and don't use it for commercial services that generate revenue without contributing back to the community. If your project grows into a business, consider migrating to a paid DNS provider to free up resources for others.</p>
           </section>

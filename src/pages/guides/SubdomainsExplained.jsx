@@ -77,7 +77,7 @@ TTL: 3600`}
 
       <H2>Free Subdomains with Open Domains</H2>
       <P>
-        Don't have your own domain yet? Open Domains provides free subdomains on shared root domains like <InlineCode>*.is-a.dev</InlineCode>. Perfect for developers who want a professional URL without buying a domain.
+        Don't have your own domain yet? Open Domains provides free subdomains on shared root domains like <InlineCode>*.is-cool.dev</InlineCode>. Perfect for developers who want a professional URL without buying a domain.
       </P>
       <div className="mt-4">
         <Link to="/dashboard" className="inline-block bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg text-sm font-semibold transition-colors">

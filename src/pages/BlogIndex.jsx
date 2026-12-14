@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { PublicNav, PublicFooter, AdSenseBanner } from '@/components/PublicPageLayout';
+import { PublicNav, PublicFooter } from '@/components/PublicPageLayout';
+import AdUnit from '@/components/AdUnit';
 import { Calendar, ArrowRight } from 'lucide-react';
 
 export const BLOG_POSTS = [
@@ -117,7 +118,6 @@ export default function BlogIndex() {
   return (
     <div className="bg-slate-950 min-h-screen text-white">
       <PublicNav />
-      <AdSenseBanner slot="4444444444" />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16">
         <div className="text-center mb-14">
@@ -154,6 +154,8 @@ export default function BlogIndex() {
             </Link>
           ))}
         </div>
+
+        <AdUnit placement="index" className="mt-12" />
       </div>
 
       <PublicFooter />

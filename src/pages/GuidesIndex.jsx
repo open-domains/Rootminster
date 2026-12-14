@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { PublicNav, PublicFooter, AdSenseBanner } from '@/components/PublicPageLayout';
+import { PublicNav, PublicFooter } from '@/components/PublicPageLayout';
+import AdUnit from '@/components/AdUnit';
 import { DiscordSupportCallout } from '@/components/DiscordSupport';
 import { GUIDE_NAV } from '@/components/GuideLayout';
 import { BookOpen, ArrowRight } from 'lucide-react';
@@ -16,7 +17,6 @@ export default function GuidesIndex() {
   return (
     <div className="bg-slate-950 min-h-screen text-white">
       <PublicNav />
-      <AdSenseBanner slot="2222222222" />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
         <div className="text-center mb-14">
@@ -57,6 +57,8 @@ export default function GuidesIndex() {
             </div>
           ))}
         </div>
+
+        <AdUnit placement="index" className="mt-12" />
 
         <DiscordSupportCallout tone="slate" className="mt-16" title="Stuck on a Guide? Ask on Discord" />
 

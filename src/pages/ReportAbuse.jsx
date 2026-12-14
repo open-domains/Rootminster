@@ -77,7 +77,7 @@ export default function ReportAbuse() {
       });
       setSent(response?.data || { success: true });
     } catch {
-      toast.error('Failed to submit. Please try emailing hello@open-domains.net directly.');
+      toast.error('Failed to submit. Please try emailing andrew@open-domains.com directly.');
     } finally {
       setSending(false);
     }

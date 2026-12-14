@@ -112,38 +112,13 @@ export function PublicFooter() {
           </div>
         </div>
         <div className="border-t border-border pt-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <p className="text-muted-foreground text-xs">{t('footer.rights')}</p>
+          <div className="text-center sm:text-left">
+            <p className="text-muted-foreground text-xs">{t('footer.rights')}</p>
+            <p className="mt-1 text-muted-foreground text-xs">Operated in the United Kingdom · <a href="mailto:andrew@open-domains.com" className="hover:text-foreground">andrew@open-domains.com</a></p>
+          </div>
           <p className="text-muted-foreground text-xs">{t('footer.poweredBy')}</p>
         </div>
       </div>
     </footer>
-  );
-}
-
-const PUB_ID = "ca-pub-3119327652471615";
-
-export function AdSenseBanner({ slot = "0000000000" }) {
-  return (
-    <div className="my-4 flex justify-center overflow-hidden">
-      <ins className="adsbygoogle"
-        style={{ display: 'block' }}
-        data-ad-client={PUB_ID}
-        data-ad-slot={slot}
-        data-ad-format="auto"
-        data-full-width-responsive="true" />
-    </div>
-  );
-}
-
-export function ArticleAdSense({ slot = "0000000001" }) {
-  return (
-    <div className="my-8 flex justify-center overflow-hidden">
-      <ins className="adsbygoogle"
-        style={{ display: 'block', textAlign: 'center' }}
-        data-ad-client={PUB_ID}
-        data-ad-slot={slot}
-        data-ad-format="fluid"
-        data-ad-layout="in-article" />
-    </div>
   );
 }

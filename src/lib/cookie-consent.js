@@ -1,5 +1,5 @@
 export const COOKIE_CONSENT_NAME = 'rootminster_cookie_consent';
-export const COOKIE_CONSENT_VERSION = '2026-09-09';
+export const COOKIE_CONSENT_VERSION = '2026-12-14';
 export const COOKIE_CONSENT_MAX_AGE = 60 * 60 * 24 * 180;
 
 export function parseConsentValue(value) {
@@ -36,4 +36,12 @@ export function saveCookieConsent(preferences) {
 
 export function openCookieSettings() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('rootminster:open-cookie-settings'));
+}
+
+// Reopens Google's consent message (AdSense Privacy & messaging) where it runs,
+// so visitors in the EEA, the UK and Switzerland can change their ad choices.
+export function openAdConsentChoices() {
+  if (typeof window === 'undefined' || !window.googlefc?.callbackQueue) return false;
+  window.googlefc.callbackQueue.push(() => window.googlefc.showRevocationMessage());
+  return true;
 }

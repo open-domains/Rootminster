@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
-import { ArticleAdSense } from './PublicPageLayout';
+import AdUnit from './AdUnit';
 import { Link } from 'react-router-dom';
 
 export function H2({ children }) {
@@ -49,7 +49,7 @@ export function CodeBlock({ children, label }) {
     setTimeout(() => setCopied(false), 2000);
   };
   return (
-    <div className="my-4 rounded-xl overflow-hidden border border-slate-700/50">
+    <div className="my-4 rounded-xl overflow-hidden border border-slate-700/50" translate="no">
       <div className="flex items-center justify-between bg-slate-800/80 px-4 py-2">
         <span className="text-slate-400 text-xs font-mono">{label || 'Example'}</span>
         <button onClick={handleCopy} className="flex items-center gap-1.5 text-slate-400 hover:text-white text-xs transition-colors">
@@ -63,7 +63,7 @@ export function CodeBlock({ children, label }) {
 }
 
 export function InlineCode({ children }) {
-  return <code className="bg-slate-800 text-indigo-300 px-1.5 py-0.5 rounded text-sm font-mono">{children}</code>;
+  return <code translate="no" className="bg-slate-800 text-indigo-300 px-1.5 py-0.5 rounded text-sm font-mono">{children}</code>;
 }
 
 export function Divider() {
@@ -71,12 +71,13 @@ export function Divider() {
 }
 
 export function InArticleAd() {
-  return <ArticleAdSense />;
+  return <AdUnit placement="in_article" />;
 }
 
 export function RelatedArticles({ articles }) {
   return (
     <div className="mt-12 border-t border-slate-800 pt-8">
+      <AdUnit placement="article_end" className="mb-10" />
       <h3 className="text-lg font-semibold text-white mb-4">Related Articles</h3>
       <div className="grid sm:grid-cols-2 gap-3">
         {articles.map(a => (

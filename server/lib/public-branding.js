@@ -2,7 +2,7 @@ export const DEFAULT_DISCORD_INVITE_URL = 'https://discord.gg/rRjgTNxhx9';
 
 export const DEFAULT_BRANDING = Object.freeze({
   platform_name: 'Open Domains',
-  short_name: 'OpenDomains',
+  short_name: 'Open Domains',
   logo_url: '/open-domains-icon.png',
   primary_color: '#2563eb',
   support_url: '/contact',
