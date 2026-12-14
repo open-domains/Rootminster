@@ -3,6 +3,7 @@ import { requestHostname, requestRecords } from '../../shared/subdomain-requests
 import { createPlatformClientFromRequest } from '../lib/platform-client.js';
 import { config } from '../core/config.js';
 import { platformName } from '../lib/platform-name.js';
+import { refreshDomainCapacityByName } from '../lib/zone-record-limit.js';
 import { requestRejectedEmail } from '../../shared/email-templates.js';
 export default async function (req) {
     if (req.method !== 'POST')
@@ -55,6 +56,8 @@ export default async function (req) {
         action: 'request_rejected', entity_type: 'SubdomainRequest', entity_id: r.id,
         description: `Rejected by ${reviewerName}: ${r.subdomain}.${r.root_domain}. Reason: ${rejection_reason}`
     });
+    // Fewer open requests can free record space for new ones.
+    void refreshDomainCapacityByName(platform.asServiceRole.entities, r.root_domain);
     // Discord notification
     try {
         const discordSettings = await platform.asServiceRole.entities.PlatformSettings.filter({ key: 'discord_webhook_url' });

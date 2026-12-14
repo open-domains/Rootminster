@@ -300,7 +300,8 @@ export async function registerDesignRoutes(app) {
       const conflicts = records.filter(record => record.type === 'CNAME' || (['A', 'AAAA'].includes(record.type) && (!desired.has(`${record.type}:${String(record.content).toLowerCase()}`) || record.proxied)));
       const satisfied = new Set(records.filter(record => !conflicts.includes(record) && desired.has(`${record.type}:${String(record.content).toLowerCase()}`) && !record.proxied).map(record => `${record.type}:${String(record.content).toLowerCase()}`));
       const missing = GITHUB_PAGES_RECORDS.filter(record => !satisfied.has(`${record.type}:${record.content.toLowerCase()}`));
-      await assertDomainRecordCapacity({ name: anchor.zone_name, zone_id: anchor.zone_id }, missing.length - conflicts.length);
+      const [zoneDomain] = await store.filter('Domain', { zone_id: anchor.zone_id }, '-created_date', 1);
+      if (zoneDomain) await assertDomainRecordCapacity(zoneDomain, missing.length - conflicts.length);
       for (const record of conflicts) await removeDnsRecord(anchor.zone_id, record);
       const created = [];
       for (const record of missing) created.push(await createPagesRecord(anchor, hostname, record, user));

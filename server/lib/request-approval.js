@@ -1,7 +1,7 @@
 import { recordSetError, requestRecords, requestHostname, OPEN_REQUEST_STATUSES } from '../../shared/subdomain-requests.js';
 import { requestBundle, ensureRequestGroup } from './request-bundles.js';
 import { findNamespaceConflict } from './subdomain-ownership.js';
-import { assertDomainRecordCapacity } from './zone-record-limit.js';
+import { assertDomainRecordCapacity, refreshDomainRequestCapacity } from './zone-record-limit.js';
 
 const fail = (message, status = 409) => { throw Object.assign(new Error(message), { status }); };
 export async function provisionRequestBundle(entities, target, user, adminNotes, cfFetch, limitDeps) {
@@ -76,5 +76,8 @@ export async function provisionRequestBundle(entities, target, user, adminNotes,
   if (ownerships.length) await entities.SubdomainOwnership.update(ownerships[0].id,ownership);
   else await entities.SubdomainOwnership.create(ownership);
   for (const row of bundle._requests) await entities.SubdomainRequest.update(row.id,{status:'approved',reviewed_by:user.full_name || user.email,reviewed_at:new Date().toISOString(),admin_notes:adminNotes || ''});
+  if (domain.max_dns_records || domain.requests_closed_for_capacity) {
+    await refreshDomainRequestCapacity(entities, domain, { cfFetch, ...(limitDeps || {}) }).catch(error => console.error('[record-limit] capacity refresh failed', error?.message || error));
+  }
   return { bundle, dnsRecords };
 }

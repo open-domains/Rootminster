@@ -83,6 +83,7 @@ export default function AdminSettings() {
   const [cloudflareZones, setCloudflareZones] = useState([]);
   const [loadingZones, setLoadingZones] = useState(false);
   const [reservedDrafts, setReservedDrafts] = useState({});
+  const [limitDrafts, setLimitDrafts] = useState({});
   const [requestsLocked, setRequestsLocked] = useState(false);
   const [requestsLockedMessage, setRequestsLockedMessage] = useState('New subdomain requests are temporarily closed.');
   const [discordBotStatus, setDiscordBotStatus] = useState(null);
@@ -117,6 +118,7 @@ export default function AdminSettings() {
     setRequestsLockedMessage(map['requests_locked_message']?.value || 'New subdomain requests are temporarily closed.');
     setDomains(domainRows);
     setReservedDrafts(Object.fromEntries(domainRows.map((domain) => [domain.id, (domain.reserved_names || []).join('\n')])));
+    setLimitDrafts(Object.fromEntries(domainRows.map((domain) => [domain.id, domain.max_dns_records ? String(domain.max_dns_records) : ''])));
     setDiscordBotStatus(botStatus);
     setSyncLogs(logRows);
     setLoading(false);
@@ -156,13 +158,31 @@ export default function AdminSettings() {
   const toggleDomainRequests = async (domain, enabled) => {
     setSaving((state) => ({ ...state, [`requests-${domain.id}`]: true }));
     try {
-      await rootminster.entities.Domain.update(domain.id, { allow_new_requests: enabled });
+      // A manual change takes over from the automatic record-limit closure.
+      await rootminster.entities.Domain.update(domain.id, { allow_new_requests: enabled, requests_closed_for_capacity: false });
       toast.success(`${domain.name} requests ${enabled ? 'unlocked' : 'locked'}`);
       await load();
     } catch (error) {
       toast.error(error.message || 'Failed to update zone');
     } finally {
       setSaving((state) => ({ ...state, [`requests-${domain.id}`]: false }));
+    }
+  };
+
+  const saveRecordLimit = async (domain) => {
+    setSaving((state) => ({ ...state, [`limit-${domain.id}`]: true }));
+    try {
+      const draft = String(limitDrafts[domain.id] || '').trim();
+      const res = await rootminster.functions.invoke('adminDomainRecordLimit', { domain_id: domain.id, max_dns_records: draft === '' ? null : Number(draft) });
+      const capacity = res.data?.capacity;
+      if (!capacity?.limit) toast.success(`Removed the DNS record limit for ${domain.name}`);
+      else if (capacity.closed) toast.success(`Limit saved. ${domain.name} is now closed to new requests (${capacity.count} of ${capacity.limit} records used).`);
+      else toast.success(`Limit saved. ${domain.name} has ${capacity.remaining} records left.`);
+      await load();
+    } catch (error) {
+      toast.error(error?.response?.data?.error || error.message || 'Failed to save the DNS record limit');
+    } finally {
+      setSaving((state) => ({ ...state, [`limit-${domain.id}`]: false }));
     }
   };
 
@@ -524,6 +544,9 @@ export default function AdminSettings() {
                         <div>
                           <p className="text-sm font-medium text-foreground">Accept New Requests</p>
                           <p className="text-xs text-muted-foreground">Allow users to request subdomains under this zone.</p>
+                          {domain.requests_closed_for_capacity && !domain.allow_new_requests && (
+                            <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">Closed automatically: this zone is nearly at its DNS record limit. It reopens on its own when room frees up.</p>
+                          )}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className={`text-xs ${domain.allow_new_requests ? 'text-emerald-400' : 'text-destructive'}`}>
@@ -532,6 +555,37 @@ export default function AdminSettings() {
                           {saving[`requests-${domain.id}`]
                             ? <Loader2 size={14} className="animate-spin" />
                             : <Switch checked={!!domain.allow_new_requests} onCheckedChange={(value) => toggleDomainRequests(domain, value)} />}
+                        </div>
+                      </div>
+
+                      {/* DNS record limit */}
+                      <div className="space-y-2 border-t border-border pt-3">
+                        <div className="flex items-center gap-2">
+                          <Database size={13} className="text-muted-foreground" />
+                          <Label htmlFor={`record-limit-${domain.id}`} className="text-xs">DNS Record Limit</Label>
+                          {domain.max_dns_records ? (
+                            <span className="text-[11px] text-muted-foreground">{domain.record_count ?? '?'} of {domain.max_dns_records} used</span>
+                          ) : null}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">Most DNS records this zone can hold, to stay under your DNS provider&apos;s limit. New requests close when 5 records are left or when open requests would use up the rest. Leave empty for no limit.</p>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            id={`record-limit-${domain.id}`}
+                            type="number" min={0} step={1} inputMode="numeric"
+                            value={limitDrafts[domain.id] ?? ''}
+                            onChange={(event) => setLimitDrafts((state) => ({ ...state, [domain.id]: event.target.value }))}
+                            placeholder="No limit"
+                            className="h-8 w-36 text-xs"
+                          />
+                          <Button
+                            size="sm" variant="outline"
+                            onClick={() => saveRecordLimit(domain)}
+                            disabled={saving[`limit-${domain.id}`]}
+                            className="gap-2"
+                          >
+                            {saving[`limit-${domain.id}`] ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+                            Save Limit
+                          </Button>
                         </div>
                       </div>
 

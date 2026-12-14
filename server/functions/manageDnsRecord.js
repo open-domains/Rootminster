@@ -3,7 +3,7 @@ import { cloudflareFetch as cfFetch } from '../lib/cloudflare.js';
 import { getModuleConfig } from '../core/module-settings.js';
 import { pool } from '../core/database.js';
 import { blockedFeedTarget, blockedTargetMessage } from '../lib/threat-intel.js';
-import { assertDomainRecordCapacity } from '../lib/zone-record-limit.js';
+import { assertDomainRecordCapacity, refreshDomainCapacityByName } from '../lib/zone-record-limit.js';
 import { heldChangeMessage, screenRecordChange, shouldRescreen } from '../lib/record-rescreen.js';
 import {
   findNamespaceConflict,
@@ -302,6 +302,7 @@ export default async function (req) {
         description: `Deleted ${record.name} (${record.record_type}) from Cloudflare and database`,
         old_value: JSON.stringify(record),
       });
+      void refreshDomainCapacityByName(platform.asServiceRole.entities, record.zone_name);
       return Response.json({
         success: true,
         action: 'delete',
@@ -476,6 +477,7 @@ export default async function (req) {
       description: `Created ${finalName} (${recordType})`,
       new_value: JSON.stringify(created),
     });
+    void refreshDomainCapacityByName(platform.asServiceRole.entities, zone.name);
     return Response.json({ success: true, action: 'create', cname_flatten_mode: cnameFlattenMode(candidate, zone), record: created });
   } catch (error) {
     const message = error?.message || 'Unknown error';

@@ -9,7 +9,7 @@ import { protectedBrandRefusal } from '../lib/brand-protection.js';
 import { pool } from '../core/database.js';
 import { blockedFeedTarget, blockedTargetMessage } from '../lib/threat-intel.js';
 import { checkRequestThreats } from '../lib/threat-intel-scan.js';
-import { assertDomainRecordCapacity } from '../lib/zone-record-limit.js';
+import { countZoneRecords, domainRecordLimit, openRequestRecordCount, refreshDomainCapacityByName, refreshDomainRequestCapacity, requestCapacity, requestsClosedMessage } from '../lib/zone-record-limit.js';
 const SUBDOMAIN_REGEX = /^[a-z0-9][a-z0-9\-_\.~]*$|^[a-z0-9]$/;
 const HOSTNAME_TYPES = ['NS', 'CNAME', 'MX'];
 const SINGLE_VALUE_TYPES = ['CNAME'];
@@ -237,15 +237,17 @@ export default async function (req) {
     const brandRefusal = await protectedBrandRefusal(platform.asServiceRole.entities, subdomain, user);
     if (brandRefusal)
         return Response.json({ error: brandRefusal }, { status: 403 });
-    // Refuse up front when the domain is already at its DNS record cap, rather than
-    // letting the request wait for an approval that would fail.
-    try {
-        await assertDomainRecordCapacity(d, recordList.length);
-    }
-    catch (error) {
-        if (error?.code === 'record_limit_reached')
-            return Response.json({ error: error.message, code: error.code }, { status: 409 });
-        throw error;
+    // DNS record limit: refuse up front when the domain is nearly full, or when open requests
+    // plus this one would need more records than are left, rather than letting the request
+    // wait for an approval that would fail. Close the domain to requests while it is.
+    const recordLimit = domainRecordLimit(d);
+    if (recordLimit) {
+        const [count, pending] = await Promise.all([countZoneRecords(d.zone_id), openRequestRecordCount(platform.asServiceRole.entities, root_domain)]);
+        const capacity = requestCapacity({ limit: recordLimit, count, pending });
+        if (capacity.closed || pending + recordList.length > capacity.remaining) {
+            await refreshDomainRequestCapacity(platform.asServiceRole.entities, d).catch(() => null);
+            return Response.json({ error: requestsClosedMessage(root_domain), code: 'domain_requests_full' }, { status: 409 });
+        }
     }
     return withRequestLock(`${subdomain}.${root_domain}`, async () => {
     // Existing DNS records for this hostname
@@ -343,6 +345,8 @@ export default async function (req) {
             .catch(() => ({ decision: 'error' }));
     const instantApproved = instant.decision === 'approved';
     if (instantApproved) created[0].status = 'approved';
+    // This request now counts against the domain's record space: close it to further requests if full.
+    if (recordLimit && !instantApproved) void refreshDomainCapacityByName(platform.asServiceRole.entities, root_domain);
     // Discord notification
     await sendDiscord(platform, [
         { name: 'Subdomain', value: String(subdomain + '.' + root_domain) },

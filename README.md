@@ -27,7 +27,7 @@ It gives operators one place to manage the full lifecycle of a domain service:
 | | Capability | What it does |
 |---|---|---|
 | 🌐 | **DNS management** | Manage zones and DNS records through Cloudflare with ownership and permission checks enforced server-side. |
-| 📨 | **Domain requests** | Accept, review, approve, reject and audit subdomain requests with staff workflows, with optional [instant approval](docs/instant-approval.md) for low-risk requests. |
+| 📨 | **Domain requests** | Accept, review, approve, reject and audit subdomain requests with staff workflows, with optional [instant approval](docs/instant-approval.md) for low-risk requests and per-domain [DNS record limits](docs/dns-record-limit.md). |
 | 👥 | **Users & roles** | Local accounts, OAuth login, sessions, email verification, staff roles and administrator controls. |
 | 🛡️ | **Safety screening** | Explainable request risk scoring, protected-brand signals, velocity checks and staff overrides. |
 | 🔑 | **Scoped API tokens** | Restrict tokens by permission, hostname, DNS type and expiry. |
@@ -153,7 +153,6 @@ Rootminster currently exposes modules for:
 - Docker Engine management through the Hostinger VPS API
 - GlitchTip error monitoring
 - Cloudflare DNS
-- DNS record limit per main domain — see [DNS record limit](docs/dns-record-limit.md)
 - SMTP email
 - Hostinger Mail API email — see [Hostinger Mail](docs/hostinger-mail.md)
 - Cloudflare Turnstile
