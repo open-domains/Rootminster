@@ -31,7 +31,7 @@ test('signed buttons open modals immediately, defer data views privately, and de
   const sent = [];
   const errors = [];
   let rejectRichResponse = false;
-  t.mock.method(store, 'filter', async () => [{ value: JSON.stringify({ enabled: true, application_id: '123', public_key: publicHex, bot_token: 'fake', guild_id: '456' }) }]);
+  t.mock.method(store, 'filter', async () => [{ value: JSON.stringify({ enabled: true, bot_enabled: true, application_id: '123', public_key: publicHex, bot_token: 'fake', guild_id: '456' }) }]);
   await getModuleConfig('discord', { fresh: true });
   const claimed = new Set();
   t.mock.method(pool, 'query', async (sql, args) => {
@@ -95,11 +95,11 @@ test('ticket interactions: unlinked users get the link prompt and the wizard upd
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
   const publicHex = publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('hex');
   const sent = [];
-  t.mock.method(store, 'filter', async (entity, filter) => [{ value: JSON.stringify(filter.key === 'module_config:discord_tickets'
-    ? { enabled: true, open_category_id: '100000000000000004', closed_category_id: '100000000000000005', categories: 'Other: How can we help?' }
-    : { enabled: true, application_id: '123', public_key: publicHex, bot_token: 'fake', guild_id: '456' }) }]);
+  t.mock.method(store, 'filter', async () => [{ value: JSON.stringify({
+    enabled: true, bot_enabled: true, application_id: '123', public_key: publicHex, bot_token: 'fake', guild_id: '456',
+    tickets_enabled: true, open_category_id: '100000000000000004', closed_category_id: '100000000000000005', ticket_categories: 'Other: How can we help?',
+  }) }]);
   await getModuleConfig('discord', { fresh: true });
-  await getModuleConfig('discord_tickets', { fresh: true });
   t.mock.method(pool, 'query', async (sql) => (sql.includes('INSERT INTO discord_interactions') ? { rowCount: 1, rows: [{}] } : { rowCount: 0, rows: [] }));
   t.mock.method(globalThis, 'fetch', async (url, options) => { sent.push({ url, body: JSON.parse(options.body) }); return { ok: true }; });
   const app = Fastify();
@@ -154,7 +154,7 @@ test('the link prompt uses the branded site name', async t => {
   const sent = [];
   t.mock.method(store, 'filter', async (entity, filter) => [{ value: JSON.stringify(filter.key === 'module_config:branding'
     ? { enabled: true, platform_name: 'Acme Hosting' }
-    : { enabled: true, application_id: '123', public_key: publicHex, bot_token: 'fake', guild_id: '456' }) }]);
+    : { enabled: true, bot_enabled: true, application_id: '123', public_key: publicHex, bot_token: 'fake', guild_id: '456' }) }]);
   await getModuleConfig('discord', { fresh: true });
   await getModuleConfig('branding', { fresh: true });
   t.mock.method(pool, 'query', async (sql) => (sql.includes('INSERT INTO discord_interactions') ? { rowCount: 1, rows: [{}] } : { rowCount: 0, rows: [] }));

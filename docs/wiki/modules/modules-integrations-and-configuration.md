@@ -27,9 +27,7 @@ Defined modules include:
 - `donations`
 - `google_oauth`
 - `github_oauth`
-- `discord`
-- `discord_tickets`
-- `safety`
+- `discord` (sign-in, bot, donor role, tickets and `/deploy`; read through the `discord_oauth`, `discord_bot`, `discord_tickets` and `discord_deploy` views)
 - `mcp`
 - `analytics`
 - `design`

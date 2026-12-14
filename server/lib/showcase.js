@@ -4,7 +4,6 @@ import { isOpenReport } from './abuse-reports.js';
 // listing, staff approve it, and the public page only ever sees the fields below.
 
 export const MAX_TAGS = 5;
-export const STATUSES = new Set(['pending', 'approved', 'rejected']);
 
 function clean(value, max) {
   return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);

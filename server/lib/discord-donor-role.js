@@ -1,7 +1,7 @@
 // Gives donors a Discord role. A donor is a user with a succeeded donation or
 // the legacy donor flag. The role is added (never removed) when a donation
 // succeeds, when a donor links Discord, when a legacy donor flag is granted, and
-// for everyone at once from the Discord bot module's "Sync Donor Roles" button.
+// for everyone at once from the Discord module's "Sync Donor Roles" button.
 // The bot has no gateway connection, so a donor who joins the server after
 // linking gets the role on the next sync.
 
@@ -33,7 +33,7 @@ export function donorRoleTarget(settings) {
   return { roleId, guildId };
 }
 
-// Checked when the Discord bot module is saved.
+// Checked when the Discord module is saved.
 export function validateDonorRoleSettings(settings) {
   const roleId = String(settings.donor_role_id || '').trim();
   const guildId = String(settings.donor_guild_id || '').trim();
@@ -80,7 +80,7 @@ export function createDonorRoles({ db, settings, api, wait = sleep }) {
   // server are counted, not treated as failures.
   async function syncAll() {
     const current = await target();
-    if (!current) throw Object.assign(new Error('Set a donor role ID in the Discord bot module and save it before syncing'), { status: 400 });
+    if (!current) throw Object.assign(new Error('Set a donor role ID in the Discord module and save it before syncing'), { status: 400 });
     const result = await db.query(LINKED_DISCORD, []);
     const summary = { donors: result.rows.length, assigned: 0, not_in_server: 0, failed: 0 };
     for (const row of result.rows) {
@@ -101,7 +101,7 @@ export function createDonorRoles({ db, settings, api, wait = sleep }) {
 
 export const donorRoles = createDonorRoles({
   db: { query: (text, values) => pool.query(text, values) },
-  settings: () => getModuleConfig('discord'),
+  settings: () => getModuleConfig('discord_bot'),
   api: (target) => createDiscordApi(target.token),
 });
 

@@ -14,6 +14,11 @@ test('missing required fields need attention; optional blanks and zero do not', 
   assert.equal(moduleStatus({ enabled: true, fields: [{ required: true, value: 0 }, { required: false, value: '' }] }).key, 'configured');
   assert.equal(moduleStatus({ enabled: true, fields: [{ required: true, value: '  ' }] }).key, 'attention');
 });
+test('fields named by requiredWhen are required once a switch is on', () => {
+  const secret = { key: 'oauth_client_secret', label: 'Secret', type: 'secret', configured: false, requiredWhen: ['sign_in_enabled'] };
+  assert.equal(moduleStatus({ enabled: true, fields: [{ key: 'sign_in_enabled', type: 'boolean', value: false }, secret] }).key, 'configured');
+  assert.deepEqual(moduleStatus({ enabled: true, fields: [{ key: 'sign_in_enabled', type: 'boolean', value: true }, secret] }).missing, [secret]);
+});
 test('new module types remain visible in an Other category', () => {
   assert.equal(moduleCategory({ id: 'future_module' }), 'Other');
   assert.equal(moduleCategory({ id: 'cloudflare' }), 'DNS');

@@ -68,7 +68,7 @@ test('social-only sign-ups block password registration on the server', async (t)
 
 test('social-only sign-ups cannot be turned on without a configured sign-in provider', async (t) => {
   fixture(t, { github_oauth: { enabled: true, client_id: 'id', client_secret: '' }, google_oauth: { enabled: false, client_id: 'id', client_secret: 'secret' } });
-  await assert.rejects(saveModule('social_signup_only', { enabled: true }, admin), /Set up the Google, GitHub or Discord OAuth module/);
+  await assert.rejects(saveModule('social_signup_only', { enabled: true }, admin), /Set up Google, GitHub or Discord sign-in/);
 });
 
 test('social-only sign-ups leave password sign-in for existing accounts alone', async () => {

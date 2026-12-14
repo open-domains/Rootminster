@@ -2,7 +2,7 @@
 
 ## Getting started
 
-Enable the Discord module in administration and configure the application ID, public key, bot token, and optional guild ID. Set the application's Interactions Endpoint URL to `https://your-host/api/discord/interactions` in the Discord developer portal. Install the application with the `applications.commands` scope and any bot scope needed by your installation.
+Everything Discord lives in one **Discord** module in administration: sign-in, the bot, the donor role, support tickets and `/deploy`, each with its own switch. For the bot, enable the module, turn on **Slash command bot**, and set the application ID, public key, bot token, and optional guild ID. Set the application's Interactions Endpoint URL to `https://your-host/api/discord/interactions` in the Discord developer portal. Install the application with the `applications.commands` scope and any bot scope needed by your installation.
 
 Commands register when the API starts. Restart the API after deploying or changing module configuration. A configured guild ID registers commands in that server; otherwise registration is global.
 
@@ -31,7 +31,7 @@ All responses are private to the interacting user, and generated messages suppre
 
 ## Donor role
 
-Set **Donor role ID** in the Discord bot module to give donors a role in your server. **Donor role server ID** names the server that has the role; leave it blank to use the development guild ID. The env equivalents are `DISCORD_DONOR_ROLE_ID` and `DISCORD_DONOR_GUILD_ID`.
+Set **Donor role ID** in the Discord module to give donors a role in your server. **Donor role server ID** names the server that has the role; leave it blank to use the development guild ID. The env equivalents are `DISCORD_DONOR_ROLE_ID` and `DISCORD_DONOR_GUILD_ID`.
 
 A donor is anyone with a succeeded donation or the legacy donor flag. Their Discord account is the one linked with `/link` or with Discord sign-in. The role is added:
 
@@ -44,7 +44,7 @@ Give the bot **Manage Roles** and drag its role above the donor role, otherwise 
 
 ## Support tickets
 
-Tickets let a linked user open a private support channel with staff. Enable the **Discord tickets** module (it needs the Discord bot module too) and set:
+Tickets let a linked user open a private support channel with staff. Turn on **Support tickets** in the Discord module (it needs the slash command bot too) and set:
 
 | Setting | Purpose |
 | --- | --- |
