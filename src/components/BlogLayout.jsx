@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { PublicNav, PublicFooter } from './PublicPageLayout';
+import ArticleDates from './ArticleDates';
 import { Calendar, Tag, ArrowLeft } from 'lucide-react';
 
 export default function BlogLayout({ children, title, description, author, date, category, tags, readTime }) {
@@ -23,7 +24,7 @@ export default function BlogLayout({ children, title, description, author, date,
           <div className="flex flex-wrap items-center gap-4 text-sm text-slate-500">
             <div className="flex items-center gap-1.5">
               <Calendar size={14} />
-              <span>{date}</span>
+              <ArticleDates published={date} />
             </div>
             {author && <span>By <span className="text-slate-300">{author}</span></span>}
             {readTime && <span>· {readTime} min read</span>}
