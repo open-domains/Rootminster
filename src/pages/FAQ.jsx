@@ -26,16 +26,15 @@ function FAQItem({ q, a }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="border border-slate-700/50 rounded-xl overflow-hidden">
-      <button onClick={() => setOpen(!open)}
+      <button onClick={() => setOpen(!open)} aria-expanded={open}
         className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-slate-800/30 transition-colors">
         <span className="text-white font-medium text-sm pr-4">{q}</span>
         {open ? <ChevronUp size={16} className="text-slate-400 shrink-0" /> : <ChevronDown size={16} className="text-slate-400 shrink-0" />}
       </button>
-      {open && (
-        <div className="px-5 pb-4 border-t border-slate-700/50">
-          <p className="text-slate-400 text-sm leading-relaxed pt-3">{a}</p>
-        </div>
-      )}
+      {/* Always in the page (hidden when closed) so the answers are in the pre-rendered HTML. */}
+      <div hidden={!open} className="px-5 pb-4 border-t border-slate-700/50">
+        <p className="text-slate-400 text-sm leading-relaxed pt-3">{a}</p>
+      </div>
     </div>
   );
 }

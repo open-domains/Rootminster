@@ -8,11 +8,14 @@ import '@/i18n'
 import { initializeClientGlitchTip } from '@/lib/glitchtip'
 import { initializeConsentMode } from '@/lib/consent-mode'
 import { readCookieConsent } from '@/lib/cookie-consent'
+import { captureSnapshot } from '@/lib/prerender-snapshot'
 
 initializeConsentMode(Boolean(readCookieConsent()?.analytics))
 initializeAppearance()
 initializeClientGlitchTip()
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+const rootElement = document.getElementById('root')
+captureSnapshot(rootElement)
+ReactDOM.createRoot(rootElement).render(
   <ThemeProvider><App /></ThemeProvider>
 )

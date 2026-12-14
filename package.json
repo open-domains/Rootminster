@@ -7,7 +7,7 @@
     "dev": "concurrently -n web,api -c cyan,magenta \"vite\" \"node --watch server/index.js\"",
     "dev:web": "vite",
     "dev:api": "node --watch server/index.js",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender.mjs",
     "start": "node server/index.js",
     "jobs": "node server/jobs.js",
     "db:migrate": "node server/migrate.js",
