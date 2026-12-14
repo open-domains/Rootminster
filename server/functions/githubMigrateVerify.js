@@ -1,5 +1,6 @@
 import { createPlatformClientFromRequest } from '../lib/platform-client.js';
-import { getModuleConfig } from '../core/module-settings.js';
+import { pool } from '../core/database.js';
+import { findLegacyEntries } from '../lib/legacy-registry.js';
 import { platformName } from '../lib/platform-name.js';
 import { migrationCodeEmail } from '../../shared/email-templates.js';
 export default async function (req) {
@@ -11,14 +12,8 @@ export default async function (req) {
     if (!github_email)
         return Response.json({ error: 'github_email is required' }, { status: 400 });
     const normalizedEmail = github_email.toLowerCase().trim();
-    // Fetch the index and check this email has domains
-    const github = await getModuleConfig('github_oauth');
-    const res = await fetch(github.registry_url, { headers: { 'User-Agent': 'OpenDomains-Platform' } });
-    if (!res.ok)
-        return Response.json({ error: 'Failed to fetch domain index' }, { status: 502 });
-    const allRecords = await res.json();
-    const matched = allRecords.filter(data => data.subdomain && !data.subdomain.startsWith('*.') &&
-        data.owner?.email?.toLowerCase().trim() === normalizedEmail);
+    // Check this email has domains in the legacy registry
+    const matched = await findLegacyEntries({ query: (text, values) => pool.query(text, values) }, { emails: [normalizedEmail] });
     if (matched.length === 0) {
         return Response.json({ found: 0, message: 'No domains found for this email in the old system.' });
     }

@@ -608,3 +608,24 @@ DROP TABLE IF EXISTS backup_oauth_states;
 -- Observer is the only store of findings and screenshot evidence, with its own
 -- retention. Remove the copies Rootminster used to keep.
 DELETE FROM entity_records WHERE entity_type = 'ObserverFinding';
+
+-- Frozen copy of the retired GitHub registry (open-domains/register), refreshed
+-- from the GitHub OAuth module. github_user_id is the numeric ID of the person
+-- who opened the PR that added the domain file, when that PR names its owner.
+CREATE TABLE IF NOT EXISTS legacy_domains (
+  filename text PRIMARY KEY,
+  subdomain text NOT NULL,
+  domain text NOT NULL,
+  owner_email text,
+  owner_login text,
+  github_user_id text,
+  github_login text,
+  pr_number integer,
+  has_ns boolean NOT NULL DEFAULT false,
+  record jsonb NOT NULL DEFAULT '{}'::jsonb,
+  proxied boolean NOT NULL DEFAULT false,
+  synced_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS legacy_domains_github_user_idx ON legacy_domains(github_user_id) WHERE github_user_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS legacy_domains_owner_email_idx ON legacy_domains(lower(owner_email));

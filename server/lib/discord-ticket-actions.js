@@ -3,6 +3,7 @@
 // every action is posted in the ticket so the user can see what was done.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GITHUB_LOGIN = /^@?[a-z\d](?:[a-z\d-]{0,38})$/i;
 const HOSTNAME = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
 const ACCOUNT_ACTIONS = new Set(['assigned', 'migrated', 'reset', 'subs']);
 
@@ -75,7 +76,7 @@ export function createTicketActions({ db, api, tickets, platformName, migrateDom
     if (prefix !== 'ta' || interaction.type !== 3 || !UUID.test(id || '')) return null;
     if (action === 'bind') return { type: 9, data: { custom_id: `ta:bound:${id}`, title: 'Bind to Account', components: [field('email', 'Account email')] } };
     if (action === 'assign') return { type: 9, data: { custom_id: `ta:assigned:${id}`, title: 'Assign Subdomain', components: [field('hostname', 'Subdomain', { placeholder: 'name.example.com' })] } };
-    if (action === 'migrate') return { type: 9, data: { custom_id: `ta:migrated:${id}`, title: 'Migrate GitHub Domains', components: [field('github_email', 'GitHub registration email', { required: false, placeholder: 'Leave blank to use the account email' })] } };
+    if (action === 'migrate') return { type: 9, data: { custom_id: `ta:migrated:${id}`, title: 'Migrate GitHub Domains', components: [field('github_email', 'Old registry email or GitHub username', { required: false, placeholder: 'Blank: linked GitHub account and account email' })] } };
     return null;
   }
 
@@ -107,13 +108,13 @@ export function createTicketActions({ db, api, tickets, platformName, migrateDom
     }
     if (action === 'migrated') {
       const githubEmail = formValue(interaction.data?.components, 'github_email') || account.email;
-      if (!EMAIL.test(githubEmail)) fail('Enter the email address used on GitHub.');
+      if (!EMAIL.test(githubEmail) && !GITHUB_LOGIN.test(githubEmail)) fail('Enter the email or GitHub username used on the old registry.');
       const result = await migrateDomains({ githubEmail, owner: account, actor });
       const imported = [...new Set((result.details || []).filter((item) => item.status === 'imported').map((item) => item.full_name))];
       const summary = result.found
         ? `imported ${result.imported} DNS record${result.imported === 1 ? '' : 's'} and skipped ${result.skipped}.${imported.length ? `\nNow on your account: ${imported.slice(0, 20).map((name) => safe(name, 100)).join(', ')}${imported.length > 20 ? ` and ${imported.length - 20} more` : ''}.` : ''}${result.legacy_granted ? '\nNS records are now unlocked on your account.' : ''}`
         : 'found no domains registered with that GitHub email.';
-      await post(ticket, `<@${identity.id}> ran the GitHub domain migration for ${maskEmail(githubEmail)}: ${summary}`);
+      await post(ticket, `<@${identity.id}> ran the GitHub domain migration for ${githubEmail.includes('@') ? maskEmail(githubEmail) : githubEmail}: ${summary}`);
       return `Migration for ${githubEmail}: found ${result.found || 0}, imported ${result.imported || 0}, skipped ${result.skipped || 0}.`;
     }
     if (action === 'reset') {

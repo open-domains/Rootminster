@@ -50,10 +50,10 @@ export default function GithubMigrateModal({ open, onClose, onSuccess }) {
               We'll search the{' '}
               <a href="https://github.com/open-domains/register" target="_blank" rel="noopener noreferrer"
                 className="text-indigo-400 hover:underline">open-domains/register</a>{' '}
-              repository for domains registered under your account email and claim them automatically.
+              repository for domains added by your linked GitHub account or registered under your account email, and claim them automatically.
             </p>
             <div className="bg-slate-800/60 border border-slate-700/50 rounded-lg px-4 py-3 text-sm text-slate-300 space-y-1.5">
-              <p>✦ Domains matching your email will be claimed to your account</p>
+              <p>✦ Domains matching your linked GitHub account or your email will be claimed to your account</p>
               <p>✦ If any NS records are found, Legacy Donor status will be granted</p>
               <p>✦ Already-managed records will be skipped</p>
             </div>

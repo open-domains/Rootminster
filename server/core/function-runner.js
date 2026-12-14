@@ -6,7 +6,7 @@ import { getModuleConfig } from './module-settings.js';
 import { captureServerMessage } from '../integrations/glitchtip.js';
 
 const FUNCTION_NAMES = new Set([
-  'adminAssignDomainProvider', 'adminDirectCfOp', 'adminListUsers', 'adminMigrateDomains', 'analyticsManager',
+  'adminAssignDomainProvider', 'adminDirectCfOp', 'adminLegacyRegistry', 'adminListUsers', 'adminMigrateDomains', 'analyticsManager',
   'appealRequest', 'approveRequest', 'checkAvailability', 'checkDomainHealth', 'cleanupPendingDonations',
   'cleanupSuspendedRecords', 'createDonationSession', 'createNestedSubdomain',
   'deviceAuth', 'getAbuseReportStatus', 'getCloudflareZones', 'getQueueStatus',

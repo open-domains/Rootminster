@@ -14,6 +14,7 @@ import R2BackupPanel from '@/components/R2BackupPanel';
 import InactiveAccountNoticesPanel from '@/components/InactiveAccountNoticesPanel';
 import InactiveAccountTestEmail from '@/components/InactiveAccountTestEmail';
 import DiscordDonorRoleSync from '@/components/DiscordDonorRoleSync';
+import LegacyRegistryPanel from '@/components/LegacyRegistryPanel';
 import { moduleCategory, moduleStatus } from '@/lib/module-presentation';
 
 const icons = { DNS: Cloud, Email: Mail, Authentication: KeyRound, Storage: Database, Monitoring: BarChart3, Integrations: MessageSquare, Payments: CreditCard, Appearance: Palette, Security: ShieldCheck, Infrastructure: Container };
@@ -135,6 +136,7 @@ function ModuleSettings({ module, encryptionConfigured, onSaved, onBack }) {
             {module.id === 'glitchtip' && <><Button variant="outline" onClick={testGlitchTip} disabled={!module.enabled || dirty || saving || testing} className="w-full gap-2">{testing ? <Loader2 size={14} className="animate-spin" /> : <Bug size={14} />}Send Test Event</Button><p className="text-xs text-muted-foreground">Uses saved settings. Save changes before testing.</p></>}
             {module.id === 'inactive_accounts' && <InactiveAccountTestEmail disabled={dirty || saving} />}
             {module.id === 'discord' && <DiscordDonorRoleSync module={module} disabled={dirty || saving} />}
+            {module.id === 'github_oauth' && <LegacyRegistryPanel disabled={dirty || saving} />}
           </aside>
         </div>
       </TabsContent>
