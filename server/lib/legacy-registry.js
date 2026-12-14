@@ -371,7 +371,6 @@ export function bulkSummary(plan) {
   };
 }
 
-export const LEGACY_LIST_FILTERS = Object.freeze(['all', 'github_id', 'email_only', 'ns', 'on_platform', 'not_on_platform', 'linked_unclaimed']);
 const LIST_FILTER_SQL = {
   all: 'TRUE',
   github_id: 'l.github_user_id IS NOT NULL',

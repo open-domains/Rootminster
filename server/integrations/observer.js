@@ -255,10 +255,6 @@ export function observerScanUrl(settings, path) {
   return new URL(path, `${base}/`).href;
 }
 
-export function observerHostnameFor(record) {
-  return hostnameFor(record);
-}
-
 export async function scanObserverTarget(record, options = {}) {
   const settings = options.settings || await getModuleConfig('observer', { fresh: true });
   if (!settings.enabled) return { skipped: true, reason: 'observer_disabled' };

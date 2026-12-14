@@ -67,4 +67,3 @@ export async function sha256File(path) {
   return hash.digest('hex');
 }
 
-export const backupArchiveFormat = Object.freeze({ magic: MAGIC.toString('ascii'), version: 1 });
