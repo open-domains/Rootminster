@@ -6,12 +6,13 @@ import { config } from '../core/config.js';
 import { platformName } from '../lib/platform-name.js';
 import { domainsMigratedEmail, legacyDonorEmail } from '../../shared/email-templates.js';
 import {
-    bulkSummary, claimLegacyEntries, findLegacyEntries, grantLegacyDonor, legacyRegistryStatus,
+    bulkSummary, claimLegacyEntries, findLegacyEntries, grantLegacyDonor, legacyRegistryStatus, listLegacyEntries,
     planBulkLegacyMatches, registrySettings, syncLegacyRegistry,
 } from '../lib/legacy-registry.js';
 
 // Admin tools for the legacy GitHub registry, shown in the GitHub OAuth module:
 //   status  how many registry entries are stored and when they were synced
+//   list    browse the stored entries (search, filter, page)
 //   sync    re-import the registry, with PR authors' GitHub IDs when a token is set
 //   check   match every linked GitHub account against the registry by GitHub ID;
 //           dry_run (the default) only counts, otherwise the matches are migrated
@@ -30,6 +31,10 @@ export default async function (req) {
     try {
         if (body.action === 'status')
             return Response.json({ status: await legacyRegistryStatus(db) });
+        if (body.action === 'list') {
+            const { repo } = registrySettings(await getModuleConfig('github_oauth'));
+            return Response.json({ repo, ...(await listLegacyEntries(db, body)) });
+        }
         if (body.action === 'sync') {
             const settings = registrySettings(await getModuleConfig('github_oauth', { fresh: true }));
             const result = await withAdvisoryLock('legacy-registry-sync', () => syncLegacyRegistry({ db, settings }));

@@ -61,7 +61,7 @@ export default function LegacyRegistryPanel({ disabled = false }) {
     <Button type="button" variant="outline" onClick={sync} disabled={disabled || working} className="w-full gap-2">{busy === 'sync' ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}Sync Registry</Button>
     <Button type="button" variant="outline" onClick={dryRun} disabled={disabled || working || !synced} className="w-full gap-2">{busy === 'check' ? <Loader2 size={14} className="animate-spin" /> : <SearchCheck size={14} />}Dry Run Bulk Check</Button>
     {check && <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3 text-xs leading-5">
-      <p>Checked {plural(check.linked_github_users, 'linked GitHub account')}. {check.users_with_registry_domains} have domains in the registry.</p>
+      <p>Checked {plural(check.linked_github_users, 'linked GitHub account')}. {check.users_with_registry_domains} {check.users_with_registry_domains === 1 ? 'has' : 'have'} domains in the registry.</p>
       <ul className="list-disc space-y-0.5 pl-4">
         <li><strong>{plural(check.domains_claimable, 'unlinked domain')}</strong> would be added to {plural(check.users_to_update, 'user')}</li>
         <li>{plural(check.donors_to_grant, 'user')} would become legacy donors</li>

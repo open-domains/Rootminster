@@ -6,6 +6,7 @@ import {
   extractRecords,
   fetchMergedPulls,
   findLegacyEntries,
+  listLegacyEntries,
   normaliseIndex,
   parseLegacyLookup,
   parseRepo,
@@ -209,4 +210,16 @@ test('planBulkLegacyMatches groups by user and counts only unheld domains', asyn
   assert.equal(plan.domains_held_by_others, 1);
   assert.equal(plan.donors_to_grant, 1);
   assert.deepEqual(plan.users[0].claimable, ['one.is-cool.dev', 'two.is-cool.dev']);
+});
+
+test('listLegacyEntries escapes the search, clamps paging and rejects unknown filters', async () => {
+  const db = fakeDb([['FROM legacy_domains l', () => ({ rows: [{ filename: 'a.is-cool.dev.json', subdomain: 'a', domain: 'is-cool.dev', record: { A: '192.0.2.1' }, proxied: false, total: '51' }] })]]);
+  const result = await listLegacyEntries(db, { q: ' 100%_Off\\ ', filter: 'linked_unclaimed', page: 3, page_size: 500 });
+  assert.deepEqual(db.calls[0].values, ['100\\%\\_off\\\\', 200, 400]);
+  assert.match(db.calls[0].sql, /lu\.id IS NOT NULL AND held\.owner_email IS NULL/);
+  assert.equal(result.total, 51);
+  assert.equal(result.entries[0].full_name, 'a.is-cool.dev');
+  assert.deepEqual(result.entries[0].records, [{ type: 'A', value: '192.0.2.1', proxied: false }]);
+  assert.equal('total' in result.entries[0], false);
+  await assert.rejects(listLegacyEntries(db, { filter: "x' OR 1=1" }), /Unknown filter/);
 });

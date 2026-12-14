@@ -15,6 +15,7 @@ import InactiveAccountNoticesPanel from '@/components/InactiveAccountNoticesPane
 import InactiveAccountTestEmail from '@/components/InactiveAccountTestEmail';
 import DiscordDonorRoleSync from '@/components/DiscordDonorRoleSync';
 import LegacyRegistryPanel from '@/components/LegacyRegistryPanel';
+import LegacyRegistryBrowser from '@/components/LegacyRegistryBrowser';
 import { moduleCategory, moduleStatus } from '@/lib/module-presentation';
 
 const icons = { DNS: Cloud, Email: Mail, Authentication: KeyRound, Storage: Database, Monitoring: BarChart3, Integrations: MessageSquare, Payments: CreditCard, Appearance: Palette, Security: ShieldCheck, Infrastructure: Container };
@@ -86,7 +87,7 @@ function ModuleSettings({ module, encryptionConfigured, onSaved, onBack }) {
       <div className="flex shrink-0 items-center gap-3"><label htmlFor="module-enabled" className="text-sm text-muted-foreground">Module Enabled</label><Switch id="module-enabled" checked={enabled} disabled={saving || testing || !encryptionConfigured} onCheckedChange={setEnabled} /></div>
     </header>
     <Tabs defaultValue="settings">
-      <TabsList className="mb-6"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="settings">Settings</TabsTrigger>{module.id === 'r2_backup' && <TabsTrigger value="backups">Backups</TabsTrigger>}{module.id === 'docker_engine' && <TabsTrigger value="projects">Projects</TabsTrigger>}{module.id === 'inactive_accounts' && <TabsTrigger value="notices">Notified Accounts</TabsTrigger>}</TabsList>
+      <TabsList className="mb-6"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="settings">Settings</TabsTrigger>{module.id === 'r2_backup' && <TabsTrigger value="backups">Backups</TabsTrigger>}{module.id === 'docker_engine' && <TabsTrigger value="projects">Projects</TabsTrigger>}{module.id === 'inactive_accounts' && <TabsTrigger value="notices">Notified Accounts</TabsTrigger>}{module.id === 'github_oauth' && <TabsTrigger value="legacy">Legacy</TabsTrigger>}</TabsList>
       <TabsContent value="overview" className="rounded-xl border border-border bg-card p-6">
         <h2 className="font-semibold">Module Configuration</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{module.description}</p>
         <dl className="mt-6 grid gap-5 sm:grid-cols-3"><div><dt className="text-xs text-muted-foreground">Category</dt><dd className="mt-1 text-sm">{moduleCategory(module)}</dd></div><div><dt className="text-xs text-muted-foreground">Settings Source</dt><dd className="mt-1 text-sm">{module.source === 'database' ? 'Saved Settings' : 'Environment Settings'}</dd></div><div><dt className="text-xs text-muted-foreground">Saved Status</dt><dd className="mt-1"><StatusBadge module={module} /></dd></div></dl>
@@ -141,6 +142,7 @@ function ModuleSettings({ module, encryptionConfigured, onSaved, onBack }) {
         </div>
       </TabsContent>
       {module.id === 'r2_backup' && <TabsContent value="backups" className="rounded-xl border border-border bg-card p-5"><h2 className="font-semibold">Backup Operations</h2><p className="mt-1 text-xs text-muted-foreground">Operations use your saved module settings.</p><R2BackupPanel moduleEnabled={module.enabled} /></TabsContent>}
+      {module.id === 'github_oauth' && <TabsContent value="legacy" className="rounded-xl border border-border bg-card p-5"><LegacyRegistryBrowser /></TabsContent>}
       {module.id === 'inactive_accounts' && <TabsContent value="notices" className="rounded-xl border border-border bg-card p-5"><InactiveAccountNoticesPanel moduleEnabled={module.enabled} /></TabsContent>}
       {module.id === 'docker_engine' && <TabsContent value="projects" className="rounded-xl border border-border bg-card p-5"><h2 className="font-semibold">Docker Projects</h2><p className="mt-1 text-sm text-muted-foreground">Open the live Hostinger project view after saving and enabling this module.</p><Button asChild disabled={!module.enabled || dirty} className="mt-4 gap-2"><Link to="/docker-engine"><Container size={15} />Open Docker Engine</Link></Button>{(!module.enabled || dirty) && <p className="mt-2 text-xs text-muted-foreground">Save an enabled configuration before opening project controls.</p>}</TabsContent>}
     </Tabs>

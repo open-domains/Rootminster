@@ -341,3 +341,53 @@ export function bulkSummary(plan) {
     matches_truncated: users.length > MATCH_LIST_LIMIT,
   };
 }
+
+export const LEGACY_LIST_FILTERS = Object.freeze(['all', 'github_id', 'email_only', 'ns', 'on_platform', 'not_on_platform', 'linked_unclaimed']);
+const LIST_FILTER_SQL = {
+  all: 'TRUE',
+  github_id: 'l.github_user_id IS NOT NULL',
+  email_only: 'l.github_user_id IS NULL',
+  ns: 'l.has_ns',
+  on_platform: 'held.owner_email IS NOT NULL',
+  not_on_platform: 'held.owner_email IS NULL',
+  linked_unclaimed: 'lu.id IS NOT NULL AND held.owner_email IS NULL',
+};
+
+// Staff browser for the stored registry. Each row also says which user has the
+// matching GitHub account linked and who holds the name here now, if anyone.
+export async function listLegacyEntries(db, { q = '', filter = 'all', page = 1, page_size: pageSize = 50 } = {}) {
+  const where = LIST_FILTER_SQL[filter];
+  if (!where) throw failure('Unknown filter');
+  const size = Math.min(Math.max(Number.parseInt(pageSize, 10) || 50, 1), 200);
+  const current = Math.max(Number.parseInt(page, 10) || 1, 1);
+  const search = String(q || '').trim().toLowerCase().slice(0, 200).replace(/[\\%_]/g, (char) => `\\${char}`);
+  const { rows } = await db.query(
+    `SELECT l.filename, l.subdomain, l.domain, l.owner_email, l.owner_login, l.github_user_id, l.github_login,
+       l.pr_number, l.has_ns, l.record, l.proxied, l.synced_at,
+       lu.id AS linked_user_id, lu.email AS linked_user_email,
+       held.owner_email AS held_by_email, held.owner_id AS held_by_id,
+       count(*) OVER () AS total
+     FROM legacy_domains l
+     LEFT JOIN user_identities i ON i.provider = 'github' AND i.provider_user_id = l.github_user_id
+     LEFT JOIN users lu ON lu.id = i.user_id
+     LEFT JOIN LATERAL (
+       SELECT r.data->>'owner_email' AS owner_email, r.data->>'owner_id' AS owner_id FROM entity_records r
+       WHERE r.entity_type = 'DnsRecord' AND lower(r.data->>'name') = lower(l.subdomain || '.' || l.domain)
+         AND r.data->>'managed' = 'true' AND coalesce(r.data->>'owner_email', '') <> ''
+       LIMIT 1
+     ) held ON TRUE
+     WHERE ($1 = '' OR (l.subdomain || '.' || l.domain) LIKE '%' || $1 || '%' OR lower(coalesce(l.owner_email, '')) LIKE '%' || $1 || '%'
+       OR lower(coalesce(l.github_login, '')) LIKE '%' || $1 || '%' OR lower(coalesce(l.owner_login, '')) LIKE '%' || $1 || '%'
+       OR l.github_user_id = $1)
+       AND ${where}
+     ORDER BY l.domain, l.subdomain
+     LIMIT $2 OFFSET $3`,
+    [search, size, (current - 1) * size],
+  );
+  return {
+    page: current,
+    page_size: size,
+    total: Number(rows[0]?.total || 0),
+    entries: rows.map(({ total: _total, ...row }) => ({ ...row, full_name: `${row.subdomain}.${row.domain}`, records: extractRecords(row.record, row.proxied) })),
+  };
+}
