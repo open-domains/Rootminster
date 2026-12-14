@@ -69,6 +69,11 @@ export function quote(label, text) {
     + `<p style="margin:0">${safe}</p></div>`;
 }
 
+// A plain inline link to a page on the site (escaped).
+function siteLink(appUrl, path, label) {
+  return `<a href="${esc(siteUrl(appUrl, path))}" style="color:${BRAND}">${esc(label)}</a>`;
+}
+
 function platformOf(platform) {
   return oneLine(platform || 'Open Domains', 80) || 'Open Domains';
 }
@@ -181,6 +186,7 @@ export function requestApprovedEmail({ platform, appUrl, hostname, recordType, r
       + paragraph(`Your request for ${code(hostname)} was approved and its DNS record is now live.`)
       + details([['Subdomain', hostname], ['Type', recordType], ['Value', recordValue]])
       + paragraph(`You can manage it from your ${esc(name)} dashboard. Later changes to this subdomain are reviewed by staff before they go live.`)
+      + paragraph(`Setting up hosting? Our ${siteLink(appUrl, '/guides', 'DNS and hosting guides')} cover GitHub Pages, Vercel, Netlify, Cloudflare Pages and your own server.`)
       + button(siteUrl(appUrl, '/my-subdomains'), 'View my subdomains'),
   };
 }
@@ -193,6 +199,7 @@ export function requestRejectedEmail({ platform, appUrl, hostname, reason, revie
       + paragraph(`Your request for ${code(hostname)} was reviewed and was not approved.`)
       + (reason ? quote('Reason', reason) : '')
       + paragraph('You can send a new request with updated details, or reply in the request conversation if you have questions.')
+      + paragraph(`Before you try again, ${siteLink(appUrl, '/how-it-works', 'How It Works')} explains what reviewers look for, and the ${siteLink(appUrl, '/tools/subdomain-checker', 'Subdomain Checker')} shows which names are free.`)
       + (reviewerName ? paragraph(`Reviewed by ${esc(oneLine(reviewerName, 80))}`, `font-size:13px;color:${MUTED}`) : '')
       + button(siteUrl(appUrl, '/my-subdomains'), 'View my requests'),
   };

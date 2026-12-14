@@ -97,3 +97,14 @@ export function checkConflict(fullName, type, content, existing, excludeId) {
   if (dup) return { conflict: true, message: 'Identical record already exists' };
   return { conflict: false, message: null };
 }
+// Public guides linked from the DNS manager as contextual help.
+export const RECORD_TYPE_GUIDES = Object.freeze({
+  A: '/guides/dns-record-types/a-record',
+  AAAA: '/guides/dns-record-types/aaaa-record',
+  CNAME: '/guides/dns-record-types/cname-record',
+  MX: '/guides/dns-record-types/mx-record',
+  TXT: '/guides/dns-record-types/txt-record',
+  NS: '/guides/dns-record-types/ns-record',
+  SRV: '/guides/dns-record-types/srv-record',
+});
+export const TROUBLESHOOTING_GUIDE = '/guides/troubleshooting/dns-not-resolving';
