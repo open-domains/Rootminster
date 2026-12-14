@@ -28,7 +28,6 @@ export default function BrandRuntime({ children }) {
   useEffect(() => {
     const branding = config.branding;
     if (!branding) return;
-    document.title = branding.platform_name;
     const hsl = hexToHsl(branding.primary_color);
     if (style !== 'classic' || !hsl) {
       ['--primary', '--ring', '--sidebar-primary'].forEach(key => document.documentElement.style.removeProperty(key));

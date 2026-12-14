@@ -27,7 +27,7 @@ function MarketingNav() {
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-5 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex shrink-0 items-center gap-2.5">
           <img src={branding.logo_url} alt={branding.platform_name} className="h-8 w-8 rounded-md bg-white p-0.5 object-contain ring-1 ring-border" />
-          <span className="text-sm font-semibold tracking-tight text-foreground sm:text-base">{branding.short_name}</span>
+          <span className="text-sm font-semibold tracking-tight text-foreground sm:text-base">{branding.platform_name}</span>
         </Link>
 
         <nav className="hidden flex-1 items-center justify-center gap-7 md:flex">
@@ -130,14 +130,14 @@ export default function Landing() {
                 Free subdomains without the mess.
               </h1>
               <p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
-                Create a free OpenDomains address, manage DNS records, and understand your request status from one clear control room.
+                Create a free Open Domains address, manage DNS records, and understand your request status from one clear control room.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link to="/dashboard"><Button size="lg" className="gap-2">Create a Subdomain <ArrowRight size={16} /></Button></Link>
                 <Link to="/guides"><Button size="lg" variant="outline">Read the Guides</Button></Link>
               </div>
               <div className="mt-9 grid max-w-xl grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-2">
-                {['No adverts or tracking added to your site', 'DNSSEC and verification-focused flows', 'Cloudflare-backed DNS management', 'Abuse and policy review built in'].map(item => (
+                {['We never inject ads into your subdomain', 'DNSSEC and verification-focused flows', 'Cloudflare-backed DNS management', 'Abuse and policy review built in'].map(item => (
                   <div key={item} className="flex gap-2 text-sm text-foreground"><Check size={15} className="mt-0.5 shrink-0 text-emerald-600" />{item}</div>
                 ))}
               </div>
@@ -207,7 +207,7 @@ export default function Landing() {
 
         <section className="border-t border-border bg-card">
           <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-14 sm:px-6 md:flex-row md:items-center lg:px-8">
-            <div><h2 className="text-2xl font-semibold tracking-tight">Ready to create your subdomain?</h2><p className="mt-2 text-sm text-muted-foreground">Free to use, with no advertising baked into the experience.</p></div>
+            <div><h2 className="text-2xl font-semibold tracking-tight">Ready to create your subdomain?</h2><p className="mt-2 text-sm text-muted-foreground">Free to use, and we never add ads or tracking to your subdomain.</p></div>
             <Link to="/dashboard"><Button className="gap-2">Get Started <ArrowRight size={15} /></Button></Link>
           </div>
         </section>

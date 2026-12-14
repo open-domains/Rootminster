@@ -15,15 +15,16 @@ export default function BestFreeHosting() {
       <P>
         The free hosting landscape has matured dramatically. What used to mean slow shared servers with intrusive ads now means enterprise-grade CDN infrastructure from Vercel, Cloudflare, and Netlify — completely free. Here's the honest breakdown.
       </P>
+      <Note>Free plan limits change often. We last checked every figure below against each provider's own pricing documentation on 14 December 2026: <a href="https://vercel.com/docs/plans/hobby" target="_blank" rel="noopener noreferrer" className="underline">Vercel</a>, <a href="https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/credit-based-pricing-plans/" target="_blank" rel="noopener noreferrer" className="underline">Netlify</a>, <a href="https://developers.cloudflare.com/pages/platform/limits/" target="_blank" rel="noopener noreferrer" className="underline">Cloudflare Pages</a>, <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#usage-limits" target="_blank" rel="noopener noreferrer" className="underline">GitHub Pages</a> and <a href="https://docs.railway.com/pricing/free-plan" target="_blank" rel="noopener noreferrer" className="underline">Railway</a>. Check those pages before you rely on a limit.</Note>
 
       <H2>1. Vercel — Best for React/Next.js</H2>
       <P>Vercel is arguably the best developer experience in hosting. Built by the Next.js team, it deploys in seconds and has a dashboard that makes deployment feel effortless.</P>
       <UL>
         <LI><strong>Free tier:</strong> Hobby plan — personal projects only</LI>
-        <LI><strong>Bandwidth:</strong> 100GB/month</LI>
-        <LI><strong>Build time:</strong> 100 hours/month</LI>
+        <LI><strong>Bandwidth:</strong> 100GB of Fast Data Transfer per month</LI>
+        <LI><strong>Deployments:</strong> Up to 100 per day</LI>
         <LI><strong>Custom domains:</strong> Yes, with automatic SSL</LI>
-        <LI><strong>Serverless functions:</strong> Yes (100GB-hours/month)</LI>
+        <LI><strong>Serverless functions:</strong> Yes (1 million invocations and 4 hours of active CPU per month)</LI>
         <LI><strong>Best for:</strong> React, Next.js, Vue, Svelte, Nuxt, SvelteKit</LI>
       </UL>
       <Warning>Vercel's Hobby (free) plan is for personal, non-commercial use only. If you're building something for clients or generating revenue, you need the Pro plan ($20/month).</Warning>
@@ -31,11 +32,11 @@ export default function BestFreeHosting() {
       <H2>2. Netlify — Best All-Rounder</H2>
       <P>Netlify pioneered the JAMstack movement and remains one of the most feature-rich free hosting platforms. Their free tier is generous and their developer tools are excellent.</P>
       <UL>
-        <LI><strong>Free tier:</strong> Starter plan</LI>
-        <LI><strong>Bandwidth:</strong> 100GB/month</LI>
-        <LI><strong>Build minutes:</strong> 300/month</LI>
+        <LI><strong>Free tier:</strong> Free plan with 300 credits per month and a hard cap, so you are never charged</LI>
+        <LI><strong>Bandwidth:</strong> Uses 20 credits per GB, so roughly 15GB/month if you spend credits on nothing else</LI>
+        <LI><strong>Deploys:</strong> Each production deploy uses 15 credits; deploy previews are not counted</LI>
         <LI><strong>Custom domains:</strong> Yes</LI>
-        <LI><strong>Netlify Functions:</strong> 125,000 requests/month free</LI>
+        <LI><strong>Netlify Functions:</strong> Included, billed from the same credits</LI>
         <LI><strong>Best for:</strong> Gatsby, Hugo, Eleventy, any static site generator</LI>
       </UL>
 
@@ -64,7 +65,7 @@ export default function BestFreeHosting() {
       <H2>5. Railway — Best for Backend Projects</H2>
       <P>All the above are for static sites. If you need a backend, Railway offers a free tier that includes a database and runs containers.</P>
       <UL>
-        <LI><strong>Free tier:</strong> $5 free credit/month</LI>
+        <LI><strong>Free tier:</strong> Free plan with $5 of usage each month (plus a one-time $5, 30-day trial for new accounts); idle services go to sleep</LI>
         <LI><strong>Supports:</strong> Node.js, Python, Go, Rust, any Docker container</LI>
         <LI><strong>Database:</strong> PostgreSQL, MySQL, Redis included</LI>
         <LI><strong>Best for:</strong> Full-stack apps, APIs, Discord bots, anything needing a real server</LI>
@@ -81,7 +82,7 @@ export default function BestFreeHosting() {
         <LI><strong>Any static site with maximum uptime:</strong> Cloudflare Pages</LI>
         <LI><strong>Backend/full-stack app:</strong> Railway</LI>
       </UL>
-      <Tip>Pair any of these with a free subdomain from Open Domains to get a professional URL like <InlineCode>myproject.is-a.dev</InlineCode> without buying a domain.</Tip>
+      <Tip>Pair any of these with a free subdomain from Open Domains to get a professional URL like <InlineCode>myproject.is-cool.dev</InlineCode> without buying a domain.</Tip>
 
       <RelatedArticles articles={[
         { href: '/blog/how-to-set-up-a-website-for-free', title: 'How to Set Up a Website for Free', desc: 'Step-by-step guide' },

@@ -249,7 +249,7 @@ function App() {
           <AppErrorBoundary>
             <BrandRuntime>
               <SetupGate>
-                <Suspense fallback={<div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">Loading Rootminster…</div>}>
+                <Suspense fallback={<div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">Loading…</div>}>
                   <AuthenticatedApp />
                 </Suspense>
               </SetupGate>

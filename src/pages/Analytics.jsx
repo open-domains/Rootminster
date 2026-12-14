@@ -80,7 +80,7 @@ function Setup({ domain, status, onEnable, enabling }) {
             <span className="mb-5 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><BarChart3 size={20} /></span>
             <h1 className="text-xl font-semibold tracking-tight text-foreground">Enable Analytics for {domain}</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Get privacy-friendly traffic analytics directly inside OpenDomains. Analytics is powered by our own Umami instance and is opt-in for each domain.
+              Get privacy-friendly traffic analytics directly inside Open Domains. Analytics is powered by our own Umami instance and is opt-in for each domain.
             </p>
           </div>
           <div className="grid gap-px bg-border sm:grid-cols-3">
@@ -256,7 +256,7 @@ export default function Analytics() {
         <div className="min-w-0">
           <p className="mb-1 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Insights</p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Analytics</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">Privacy-friendly website analytics powered by OpenDomains.</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">Privacy-friendly website analytics powered by Open Domains.</p>
         </div>
         <Select value={domain} onValueChange={changeDomain}>
           <SelectTrigger className="h-9 w-full bg-card font-mono text-xs sm:w-[280px]"><SelectValue /></SelectTrigger>
