@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { rootminster } from '@/api/rootminsterClient';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -76,11 +76,6 @@ export default function GithubMigratePrompt({ user, ready, onUserChange }) {
     }
   };
 
-  const migrateByEmail = () => {
-    setMigrateOpen(true);
-    remember('snooze');
-  };
-
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => { if (!next && !busy) remember('snooze'); }}>
@@ -102,16 +97,13 @@ export default function GithubMigratePrompt({ user, ready, onUserChange }) {
             <li className="flex gap-2"><span className="font-semibold text-primary">2.</span> Run the migration and your domains are claimed to this account automatically.</li>
           </ol>
           <p className="text-xs text-muted-foreground">
-            Domains are matched by your GitHub account, so linking it finds the most. If you only used this email address in the old registry, you can migrate without linking.
+            Domains are matched by the GitHub account that opened each pull request, so link the same account you used back then.
           </p>
 
           <div className="flex flex-col gap-2">
             <Button onClick={linkGithub} disabled={Boolean(busy)} className="gap-2">
               {busy === 'link' ? <Loader2 size={14} className="animate-spin" /> : <Github size={14} />}
               Link GitHub and Migrate
-            </Button>
-            <Button onClick={migrateByEmail} disabled={Boolean(busy)} variant="outline" className="gap-2">
-              Migrate by Email Only <ArrowRight size={14} />
             </Button>
             <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-between">
               <Button onClick={() => remember('dismiss')} disabled={Boolean(busy)} variant="ghost" size="sm" className="text-muted-foreground">
