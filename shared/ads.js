@@ -3,6 +3,7 @@
 
 export const DEFAULT_ADSENSE_CLIENT = 'ca-pub-3119327652471615';
 export const ADSENSE_SCRIPT_ORIGIN = 'https://pagead2.googlesyndication.com';
+export const ADSENSE_ACCOUNT_META_NAME = 'google-adsense-account';
 export const AD_PLACEMENTS = Object.freeze(['in_article', 'article_end', 'index']);
 
 const CLIENT_PATTERN = /^ca-pub-\d{10,20}$/;
@@ -28,6 +29,13 @@ export function adsAllowedForUser(user) {
 
 export function adsenseScriptUrl(client) {
   return `${ADSENSE_SCRIPT_ORIGIN}/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`;
+}
+
+// The publisher ID for the google-adsense-account meta tag: the module's when
+// valid, otherwise the account that public/ads.txt names.
+export function adsenseAccount(settings = {}) {
+  const client = String(settings.publisher_id || '').trim();
+  return CLIENT_PATTERN.test(client) ? client : DEFAULT_ADSENSE_CLIENT;
 }
 
 // Turns the stored module settings into the public ads config. Placeholder or
