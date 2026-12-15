@@ -66,6 +66,35 @@ export function InlineCode({ children }) {
   return <code translate="no" className="bg-slate-800 text-indigo-300 px-1.5 py-0.5 rounded text-sm font-mono">{children}</code>;
 }
 
+// A simple data table. `rows` are arrays of cells; columns listed in
+// `numeric` (by index) are right-aligned.
+export function Table({ caption, headers, rows, numeric = [] }) {
+  const align = (index) => (numeric.includes(index) ? 'text-right tabular-nums' : 'text-left');
+  return (
+    <div className="my-6 overflow-x-auto rounded-xl border border-slate-700/50">
+      <table className="w-full text-sm">
+        {caption && <caption className="caption-bottom px-2.5 sm:px-4 py-2 text-left text-xs text-slate-500">{caption}</caption>}
+        <thead className="bg-slate-800/80">
+          <tr>
+            {headers.map((header, index) => (
+              <th key={header} scope="col" className={`px-2.5 sm:px-4 py-2 align-bottom font-semibold text-slate-200 ${align(index)}`}>{header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, rowIndex) => (
+            <tr key={rowIndex} className="border-t border-slate-800">
+              {row.map((cell, index) => (
+                <td key={index} className={`px-2.5 sm:px-4 py-2 align-top text-slate-400 ${align(index)}`}>{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function Divider() {
   return <hr className="border-slate-800 my-8" />;
 }

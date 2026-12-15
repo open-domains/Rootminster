@@ -26,6 +26,14 @@ test('guides get Article structured data with named authors', () => {
   assert.equal(articleStructuredData(resolveSeo('/faq', ORIGIN), ORIGIN), null);
 });
 
+test('blog posts credit their actual writer and give their publish date', () => {
+  const data = articleStructuredData(resolveSeo('/blog/why-subdomain-requests-get-rejected', ORIGIN), ORIGIN);
+  assert.equal(data['@type'], 'BlogPosting');
+  assert.deepEqual(data.author.map((a) => a.name), ['Andrew']);
+  assert.equal(data.datePublished, '2026-12-15');
+  assert.equal('datePublished' in articleStructuredData(resolveSeo('/blog/free-vs-paid-hosting', ORIGIN), ORIGIN), false);
+});
+
 test('structured data script cannot break out of its tag', () => {
   const html = structuredDataScript({ headline: '</script><script>alert(1)</script>' });
   assert.ok(!html.slice(0, -'</script>'.length).includes('</script>'));
