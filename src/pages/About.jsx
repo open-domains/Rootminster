@@ -1,11 +1,18 @@
 import { PublicFooter, PublicNav } from '@/components/PublicPageLayout';
-import { Link } from 'react-router-dom';
-import { Heart, Globe, Shield, Users } from 'lucide-react';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Heart, Globe, Shield, Users, PenLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AUTHORS } from '../../shared/authors.js';
 
 
 
 export default function About() {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+
   return (
     <div className="bg-slate-950 min-h-screen text-white">
       <PublicNav />
@@ -60,6 +67,20 @@ export default function About() {
             <h2 className="text-xl font-bold text-white mb-3">Who Runs Open Domains and How It Is Funded</h2>
             <p className="text-slate-400 leading-relaxed">Open Domains is run by the Open Domains team, the same people who maintain the <a href="https://github.com/open-domains" target="_blank" rel="noopener noreferrer" className="text-indigo-300 hover:underline">open-domains</a> projects on GitHub. The site runs on Rootminster, the platform software we build to review requests and manage DNS, which is why you may see the Rootminster name in cookie names, emails and the API documentation. Open Domains is the service; Rootminster is the software behind it.</p>
             <p className="text-slate-400 leading-relaxed mt-3">The service is free. Its running costs are covered by donations and by ads from Google on our guides and blog. We never put ads on your subdomain or your website, and the homepage, dashboard and account pages carry no ads. Our <Link to="/privacy-policy" className="text-indigo-300 hover:underline">Privacy Policy</Link> and <Link to="/cookie-policy" className="text-indigo-300 hover:underline">Cookie Policy</Link> explain how ads use cookies and how to opt out.</p>
+          </section>
+
+          <section id="authors" className="scroll-mt-24">
+            <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2"><PenLine size={20} className="text-indigo-400" /> Who Writes Our Guides</h2>
+            <p className="text-slate-400 leading-relaxed">Our guides and blog posts are written and kept up to date by the people who run the service and answer support questions every day.</p>
+            <div className="grid sm:grid-cols-2 gap-4 mt-4 not-prose">
+              {Object.values(AUTHORS).map((author) => (
+                <div key={author.id} className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+                  <p className="text-white font-semibold">{author.name}</p>
+                  <p className="text-indigo-300 text-xs font-medium mt-0.5">{author.role}</p>
+                  <p className="text-slate-400 text-sm leading-relaxed mt-3">{author.bio}</p>
+                </div>
+              ))}
+            </div>
           </section>
 
           <section>

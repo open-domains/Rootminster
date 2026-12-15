@@ -6,7 +6,6 @@ export default function CloudflareProTips() {
     <BlogLayout
       title="How to Use Cloudflare Like a Pro"
       description="Most people only use Cloudflare for DNS. Here are the powerful free features hiding in your dashboard that you should be using."
-      author="Open Domains Team"
       date="April 2026"
       category="Cloudflare"
       tags={['cloudflare', 'performance', 'security', 'cdn']}

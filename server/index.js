@@ -17,6 +17,7 @@ import { registerFunctionRoutes } from './core/function-runner.js';
 import { registerMcpRoutes } from './routes/mcp.js';
 import { shouldServeSpaFallback } from './core/static-fallback.js';
 import { isKnownAppPath, publicSitemapEntries, resolveSeo } from '../shared/seo.js';
+import { articleStructuredData, structuredDataScript } from '../shared/authors.js';
 import { ADSENSE_ACCOUNT_META_NAME, DEFAULT_ADSENSE_CLIENT, adsAllowedForUser, adsenseAccount, adsAllowedOnPath, adsenseScriptUrl, publicAdsConfig } from '../shared/ads.js';
 import { registerSetupRoutes } from './routes/setup.js';
 import { registerDiscordRoutes } from './integrations/discord.js';
@@ -217,6 +218,7 @@ if (hasDist) {
       `<meta name="twitter:title" content="${escapeHtml(seo.title)}">`,
       `<meta name="twitter:description" content="${escapeHtml(seo.description)}">`,
       `<meta name="twitter:image" content="${escapeHtml(seo.image)}">`,
+      structuredDataScript(articleStructuredData(seo, config.appUrl)),
       ...(await adsTags(pathname, request)),
     ].filter(Boolean).join('\n    ');
     return indexTemplate

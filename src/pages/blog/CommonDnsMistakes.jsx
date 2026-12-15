@@ -6,7 +6,6 @@ export default function CommonDnsMistakes() {
     <BlogLayout
       title="Common DNS Mistakes Beginners Make (And How to Fix Them)"
       description="Setting up DNS for the first time? These are the mistakes almost everyone makes — and exactly how to avoid them."
-      author="Open Domains Team"
       date="April 2026"
       category="DNS"
       tags={['dns', 'beginners', 'troubleshooting']}

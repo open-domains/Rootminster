@@ -7,7 +7,6 @@ export default function WhatIsSubdomain() {
     <BlogLayout
       title="What Is a Subdomain and Why Should You Use One?"
       description="Subdomains are one of the most useful tools in a developer's toolkit. Here's everything you need to know, in plain English."
-      author="Open Domains Team"
       date="April 2026"
       category="DNS"
       tags={['subdomain', 'dns', 'beginners']}

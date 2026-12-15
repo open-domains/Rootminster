@@ -7,7 +7,6 @@ export default function SetupWebsiteForFree() {
     <BlogLayout
       title="How to Set Up a Website for Free in 2026"
       description="From domain to deployed — a complete walkthrough for getting a website live without spending a penny."
-      author="Open Domains Team"
       date="April 2026"
       category="Web Hosting"
       tags={['hosting', 'free', 'beginners', 'web']}

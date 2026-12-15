@@ -6,7 +6,6 @@ export default function HowToSecureDomain() {
     <BlogLayout
       title="How to Secure Your Domain — A Practical Guide"
       description="Domain hijacking is more common than you think. Here are the concrete steps to lock down your domain and prevent losing it."
-      author="Open Domains Team"
       date="April 2026"
       category="Security"
       tags={['security', 'domain', '2fa', 'dnssec']}
