@@ -6,7 +6,6 @@ export default function FreeVsPaidHosting() {
     <BlogLayout
       title="Free vs Paid Hosting — What You Actually Need to Know"
       description="The honest breakdown of when free hosting is perfectly fine, and when it's time to pay for something better."
-      author="Open Domains Team"
       date="April 2026"
       category="Web Hosting"
       tags={['hosting', 'comparison', 'vps', 'budget']}

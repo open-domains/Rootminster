@@ -6,7 +6,6 @@ export default function BeginnersGuideHosting() {
     <BlogLayout
       title="Beginner's Guide to Web Hosting — Everything You Need to Know"
       description="Never rented web hosting before? This guide explains every type of hosting, what the specs mean, and how to choose the right option for your project."
-      author="Open Domains Team"
       date="April 2026"
       category="Web Hosting"
       tags={['hosting', 'vps', 'beginners', 'shared-hosting']}

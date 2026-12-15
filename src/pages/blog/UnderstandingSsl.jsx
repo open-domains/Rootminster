@@ -6,7 +6,6 @@ export default function UnderstandingSsl() {
     <BlogLayout
       title="Understanding SSL Certificates — No Jargon"
       description="SSL, TLS, HTTPS — what does it all actually mean? This guide cuts through the jargon and explains why HTTPS matters for every website."
-      author="Open Domains Team"
       date="April 2026"
       category="Security"
       tags={['ssl', 'https', 'security', 'certificates']}

@@ -6,7 +6,6 @@ export default function BestFreeHosting() {
     <BlogLayout
       title="Best Free Hosting Providers in 2026"
       description="An honest, up-to-date comparison of the best free web hosting platforms — what they offer, where they fall short, and who each one is best for."
-      author="Open Domains Team"
       date="April 2026"
       category="Web Hosting"
       tags={['hosting', 'comparison', 'free', 'vercel', 'netlify']}

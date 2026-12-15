@@ -6,7 +6,6 @@ export default function TopDomainTools() {
     <BlogLayout
       title="Top Tools for Managing Your Domains in 2026"
       description="A curated list of the best free and paid tools for DNS management, monitoring, and troubleshooting."
-      author="Open Domains Team"
       date="April 2026"
       category="Tools"
       tags={['tools', 'dns', 'monitoring', 'management']}

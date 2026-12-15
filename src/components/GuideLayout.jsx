@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { PublicNav, PublicFooter } from './PublicPageLayout';
 import ArticleDates from './ArticleDates';
+import ArticleAuthors from './ArticleAuthors';
 
 const GUIDE_NAV = [
   {
@@ -121,7 +122,8 @@ export default function GuideLayout({ children, title, description, category, la
                 {category && <p className="text-indigo-400 text-xs font-semibold uppercase tracking-wider mb-2">{category}</p>}
                 <h1 className="text-3xl sm:text-4xl font-bold text-white mb-3">{title}</h1>
                 {description && <p className="text-slate-400 text-lg leading-relaxed">{description}</p>}
-                <ArticleDates published={lastUpdated} className="mt-3 text-slate-500" />
+                <ArticleAuthors className="mt-3 text-slate-500" />
+                <ArticleDates published={lastUpdated} className="mt-1 text-slate-500" />
               </div>
             )}
             <article className="prose-guide" translate="yes">
