@@ -5,6 +5,42 @@ import { Calendar, ArrowRight } from 'lucide-react';
 
 export const BLOG_POSTS = [
   {
+    slug: 'why-subdomain-requests-get-rejected',
+    title: 'Why Subdomain Requests Get Rejected (and How to Get Yours Approved)',
+    description: 'The checks every Open Domains request goes through, the rejection reasons we give most often, and how to fix a rejected request.',
+    date: '15 December 2026',
+    category: 'Open Domains',
+    tags: ['open-domains', 'requests', 'review', 'dns'],
+    readTime: 9,
+  },
+  {
+    slug: 'request-error-messages-explained',
+    title: 'Every Subdomain Request Error Message, Explained',
+    description: 'The exact errors the request form can show, what each one means in DNS terms, and the change that makes it go away.',
+    date: '15 December 2026',
+    category: 'Open Domains',
+    tags: ['open-domains', 'troubleshooting', 'dns', 'errors'],
+    readTime: 8,
+  },
+  {
+    slug: 'what-open-domains-subdomains-point-at',
+    title: 'What Open Domains Subdomains Point At: Record Types and Hosts in Numbers',
+    description: 'Which DNS record types people use and which hosts they point at, from our zones and our old GitHub registry.',
+    date: '15 December 2026',
+    category: 'Open Domains',
+    tags: ['open-domains', 'data', 'dns', 'hosting'],
+    readTime: 7,
+  },
+  {
+    slug: 'open-domains-registrations-by-month',
+    title: 'Four Years of Open Domains in Numbers: Registrations by Month',
+    description: 'New registry entries every month from December 2022 to April 2026, what drove the busy months, and where the platform stands today.',
+    date: '15 December 2026',
+    category: 'Open Domains',
+    tags: ['open-domains', 'data', 'history'],
+    readTime: 6,
+  },
+  {
     slug: 'how-to-set-up-a-website-for-free',
     title: 'How to Set Up a Website for Free in 2026',
     description: 'From domain to deployed — a complete walkthrough for getting a website live without spending a penny.',
@@ -102,6 +138,7 @@ const CATEGORY_COLORS = {
   'Cloudflare': 'bg-orange-500/15 text-orange-300 border-orange-500/30',
   'Security': 'bg-red-500/15 text-red-300 border-red-500/30',
   'Tools': 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  'Open Domains': 'bg-violet-500/15 text-violet-300 border-violet-500/30',
 };
 
 export default function BlogIndex() {

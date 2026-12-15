@@ -58,12 +58,12 @@ test('thin pages stay out of search and the sitemap', () => {
   }
 });
 
-test('sitemap lastmod is only given for pages with a recorded update date', () => {
+test('sitemap lastmod is only given for pages with a recorded update or publish date', () => {
   const entries = publicSitemapEntries('https://open-domains.com');
   for (const entry of entries) {
-    const updated = SEO_ROUTES[entry.path].updated;
-    assert.equal(entry.lastmod, updated, entry.path);
-    if (updated) assert.match(updated, /^\d{4}-\d{2}-\d{2}$/);
+    const recorded = SEO_ROUTES[entry.path].updated || SEO_ROUTES[entry.path].published;
+    assert.equal(entry.lastmod, recorded, entry.path);
+    if (recorded) assert.match(recorded, /^\d{4}-\d{2}-\d{2}$/);
   }
   assert.ok(entries.some((entry) => !entry.lastmod));
 });

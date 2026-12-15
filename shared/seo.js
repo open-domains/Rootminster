@@ -44,6 +44,10 @@ export const SEO_ROUTES = {
   '/guides/troubleshooting/cloudflare-proxy-problems': { title: 'Cloudflare proxy troubleshooting', description: 'Fix common orange-cloud proxy issues, SSL modes, origin errors, and record conflicts.' },
   '/guides/troubleshooting/incorrect-records': { title: 'Fix incorrect DNS records', description: 'Find and correct bad DNS values, duplicate records, and incompatible CNAME setups.' },
   '/blog': { title: 'Open Domains blog', description: 'Practical articles about DNS, hosting, security, subdomains, Cloudflare, and free website publishing.' },
+  '/blog/why-subdomain-requests-get-rejected': { title: 'Why subdomain requests get rejected', description: 'The checks every Open Domains request goes through, the rejection reasons we give most often, and how to get a rejected request approved.', published: '2026-12-15', authors: ['andrew'] },
+  '/blog/request-error-messages-explained': { title: 'Every request error message, explained', description: 'Each error the Open Domains request form can show, what it means in DNS terms, and how to fix it.', published: '2026-12-15', authors: ['andrew'] },
+  '/blog/what-open-domains-subdomains-point-at': { title: 'Record types and hosts in numbers', description: 'Aggregate figures on which DNS record types Open Domains subdomains use and which hosts they point at.', published: '2026-12-15', authors: ['andrew'] },
+  '/blog/open-domains-registrations-by-month': { title: 'Open Domains registrations by month', description: 'New Open Domains registry entries per month from December 2022 to April 2026, and where the platform stands today.', published: '2026-12-15', authors: ['andrew'] },
   '/blog/how-to-set-up-a-website-for-free': { title: 'How to set up a website for free', description: 'A beginner-friendly path to launching a website with free hosting and DNS.', updated: '2026-12-14', changeNote: 'Changed the example subdomain to one of our own root domains.' },
   '/blog/best-free-hosting-providers-2026': { title: 'Best free hosting providers', description: 'Compare free hosting options for small projects, portfolios, docs, and static sites.', updated: '2026-12-14', changeNote: "Rechecked every provider's free plan limits against their own pricing pages and added sources." },
   '/blog/common-dns-mistakes-beginners-make': { title: 'Common DNS mistakes beginners make', description: 'Avoid the DNS mistakes that break websites, email, verification, and SSL.' },
@@ -136,11 +140,14 @@ export function resolveSeo(pathname = '/', origin = DEFAULT_ORIGIN) {
   };
 }
 
-// lastmod is only given for pages with a recorded update date (route.updated,
-// YYYY-MM-DD). Articles show it as "Last updated" with route.changeNote; only
+// lastmod is only given for pages with a recorded update or publish date
+// (route.updated or route.published, YYYY-MM-DD). Articles show it as "Last updated" with route.changeNote; only
 // set it when the content itself changes. Pages without one omit it rather than claim the build date.
 export function publicSitemapEntries(origin = DEFAULT_ORIGIN) {
   return Object.entries(SEO_ROUTES)
     .filter(([, route]) => !route.noindex)
-    .map(([path, route]) => ({ loc: absoluteUrl(path, origin), path, ...(route.updated ? { lastmod: route.updated } : {}) }));
+    .map(([path, route]) => {
+      const lastmod = route.updated || route.published;
+      return { loc: absoluteUrl(path, origin), path, ...(lastmod ? { lastmod } : {}) };
+    });
 }

@@ -49,6 +49,7 @@ export function articleStructuredData(seo, origin) {
     url: seo.canonical,
     mainEntityOfPage: seo.canonical,
     image: seo.image,
+    ...(seo.published ? { datePublished: seo.published } : {}),
     ...(seo.updated ? { dateModified: seo.updated } : {}),
     author: articleAuthors(seo).map((author) => ({ '@type': 'Person', name: author.name, jobTitle: author.role, url: authorsUrl })),
     publisher: { '@type': 'Organization', name: seo.siteName, logo: { '@type': 'ImageObject', url: new URL('/open-domains-icon.png', origin).href } },
