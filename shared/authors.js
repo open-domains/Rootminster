@@ -5,14 +5,14 @@ export const AUTHORS = {
   andrew: {
     id: 'andrew',
     name: 'Andrew',
-    role: 'Founder, Open Domains',
-    bio: 'Andrew runs Open Domains and builds Rootminster, the software behind it. Andrew reviews subdomain requests and handles DNS, hosting and abuse questions from the community.',
+    role: 'Owner, Open Domains',
+    bio: 'Andrew owns and runs Open Domains, the free subdomain service, and the Rootminster platform behind it.',
   },
   james: {
     id: 'james',
     name: 'James',
     role: 'Open Domains team',
-    bio: 'James is part of the Open Domains team and helps people get their subdomains set up and working.',
+    bio: 'James is part of the Open Domains team.',
   },
 };
 
