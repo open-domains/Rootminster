@@ -155,6 +155,7 @@ Rootminster currently exposes modules for:
 - Cloudflare DNS
 - SMTP email
 - Hostinger Mail API email — see [Hostinger Mail](docs/hostinger-mail.md)
+- Hosting by Open Domains (the separate open-domains/hosting service) — see [Hosting Service](docs/hosting-service.md)
 - Cloudflare Turnstile
 - Stripe donations
 - Google OAuth
@@ -163,7 +164,6 @@ Rootminster currently exposes modules for:
 - Discord
 - automated safety screening
 - threat intelligence (Google Safe Browsing, URLhaus and OpenPhish) — see [threat intelligence](docs/threat-intelligence.md)
-- Hosting by Open Domains (free static sites, ClamAV scanning, Caddy) — see [hosting](docs/hosting.md)
 - MCP server — see [bundled requests, conversations, and hostname lookup](docs/request-bundles.md)
 - Umami analytics
 

@@ -30,8 +30,8 @@ Defined modules include:
 - `discord` (sign-in, bot, donor role, tickets and `/deploy`; read through the `discord_oauth`, `discord_bot`, `discord_tickets` and `discord_deploy` views)
 - `mcp`
 - `analytics`
+- `hosting_service` (Hosting by Open Domains, see `docs/hosting-service.md`)
 - `design`
-- `hosting` (see `docs/hosting.md`)
 
 ## Key Files
 
@@ -43,8 +43,8 @@ Defined modules include:
 - `server/integrations/r2.js` and `server/lib/backup-service.js` — R2 backups.
 - `server/integrations/glitchtip.js` / `src/lib/glitchtip.js` — monitoring.
 - `server/integrations/docker-manager.js` — Hostinger VPS Docker manager integration.
+- `server/routes/hosting-service.js` and `server/lib/hosting-dns.js` — Hosting by Open Domains sign-in, ownership checks and wildcard DNS.
 - `server/routes/design.js` — Design site-builder authorization/publishing integration.
-- `server/lib/hosting.js`, `server/routes/hosting-routes.js` and `server/integrations/clamav.js` — Hosting by Open Domains.
 
 ## Data Storage
 

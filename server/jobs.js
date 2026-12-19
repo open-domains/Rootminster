@@ -13,9 +13,9 @@ import { cleanupExpiredAcmeChallenges } from './lib/acme-challenges.js';
 import { syncFeeds } from './lib/threat-intel.js';
 import { scanLiveSubdomains } from './lib/threat-intel-scan.js';
 import { refreshShowcaseHealth } from './lib/showcase-health.js';
-import { runHostingMaintenance } from './lib/hosting.js';
 import { createDiscordApi, createDiscordTickets } from './lib/discord-tickets.js';
 import { refreshAllDomainCapacity } from './lib/zone-record-limit.js';
+import { syncWildcards } from './lib/hosting-dns.js';
 
 const systemActor = { id: null, email: 'system@rootminster.local', role: 'admin', full_name: 'Rootminster Jobs' };
 
@@ -81,14 +81,17 @@ cron.schedule('40 5 * * *', () => withAdvisoryLock('rootminster:showcaseHealth',
     console.error('[jobs] showcase health failed', error);
   }
 }), { timezone: 'UTC' });
-// Hosting: take sites offline when their subdomain goes, clear orphaned folders, and
-// re-scan live sites with the latest ClamAV signatures. Needs the hosting volume mounted.
-cron.schedule('55 5 * * *', () => withAdvisoryLock('rootminster:hostingMaintenance', async () => {
+// Hosting by Open Domains: keep the proxied * record on every main domain (new domains pick it
+// up within the hour) and move hosting records along if the server address changes.
+cron.schedule('35 * * * *', () => withAdvisoryLock('rootminster:hostingWildcards', async () => {
   try {
-    const summary = await runHostingMaintenance();
-    if (!summary.skipped) console.log('[jobs] hosting maintenance', summary);
+    const settings = await getModuleConfig('hosting_service', { fresh: true });
+    if (!settings.enabled || !settings.manage_wildcards || !settings.origin_ipv4) return;
+    const report = await syncWildcards(settings);
+    const changed = report.filter((item) => item.created || item.updated || item.removed || item.moved || item.error);
+    if (changed.length) console.log('[jobs] hosting wildcards', changed);
   } catch (error) {
-    console.error('[jobs] hosting maintenance failed', error);
+    console.error('[jobs] hosting wildcards failed', error);
   }
 }), { timezone: 'UTC' });
 // DNS record limits: close domains that are nearly full to new requests and reopen them once

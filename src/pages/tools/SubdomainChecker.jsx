@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Clock, Loader2, Lock, Search, ShieldAlert, XCircle } from 'lucide-react';
 import { PublicFooter, PublicNav } from '@/components/PublicPageLayout';
 import { Button } from '@/components/ui/button';
@@ -27,7 +27,9 @@ function Section({ title, children }) {
 }
 
 export default function SubdomainChecker() {
-  const [name, setName] = useState('');
+  const [searchParams] = useSearchParams();
+  const linkedName = searchParams.get('name') || '';
+  const [name, setName] = useState(linkedName);
   const [domains, setDomains] = useState([]);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -40,9 +42,8 @@ export default function SubdomainChecker() {
       .catch(() => {});
   }, []);
 
-  const check = async (event) => {
-    event.preventDefault();
-    const clean = normalizeName(name);
+  const search = async (value) => {
+    const clean = normalizeName(value);
     const problem = nameProblem(clean);
     setResult(null);
     setError(problem);
@@ -59,6 +60,18 @@ export default function SubdomainChecker() {
       setLoading(false);
     }
   };
+
+  const check = (event) => {
+    event.preventDefault();
+    search(name);
+  };
+
+  // Links such as the "available to register" page on an unused hosted name arrive with
+  // ?name=, so the result shows straight away.
+  useEffect(() => {
+    if (linkedName) search(linkedName);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedName]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">

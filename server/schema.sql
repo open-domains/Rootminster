@@ -630,45 +630,28 @@ CREATE TABLE IF NOT EXISTS legacy_domains (
 CREATE INDEX IF NOT EXISTS legacy_domains_github_user_idx ON legacy_domains(github_user_id) WHERE github_user_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS legacy_domains_owner_email_idx ON legacy_domains(lower(owner_email));
 
--- Hosting by Open Domains (hosting module). Files live on the hosting volume as one
--- folder per version (server/lib/hosting-storage.js); these rows record who owns each
--- site, which version is live, and who uploaded what.
-CREATE TABLE IF NOT EXISTS hosted_sites (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  hostname text NOT NULL UNIQUE,
-  owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  owner_email citext NOT NULL,
-  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'live', 'unpublished', 'taken_down')),
-  live_version_id uuid,
-  takedown_reason text,
-  taken_down_by citext,
-  taken_down_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+-- "Sign in with Open Domains" for the Hosting by Open Domains service
+-- (server/routes/hosting-service.js). Same shape as the Design tables: one-use,
+-- short-lived consent requests and PKCE authorization codes.
+CREATE TABLE IF NOT EXISTS hosting_auth_requests (
+  request_hash text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_id uuid NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  state text NOT NULL,
+  challenge text NOT NULL,
+  redirect_uri text NOT NULL,
+  expires_at timestamptz NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS hosted_sites_owner_idx ON hosted_sites(owner_id);
+CREATE INDEX IF NOT EXISTS hosting_auth_requests_expiry_idx ON hosting_auth_requests(expires_at);
 
-CREATE TABLE IF NOT EXISTS hosted_site_versions (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  site_id uuid NOT NULL REFERENCES hosted_sites(id) ON DELETE CASCADE,
-  version_number integer NOT NULL,
-  status text NOT NULL CHECK (status IN ('ready', 'held', 'rejected')),
-  bytes bigint NOT NULL,
-  file_count integer NOT NULL,
-  source text NOT NULL,
-  uploaded_by uuid,
-  uploaded_by_email citext,
-  uploader_ip text,
-  flags jsonb NOT NULL DEFAULT '[]'::jsonb,
-  scan jsonb NOT NULL DEFAULT '{}'::jsonb,
-  review_note text,
-  reviewed_by citext,
-  reviewed_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (site_id, version_number)
+CREATE TABLE IF NOT EXISTS hosting_auth_codes (
+  code_hash text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_id uuid NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  challenge text NOT NULL,
+  redirect_uri text NOT NULL,
+  expires_at timestamptz NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS hosted_site_versions_site_idx ON hosted_site_versions(site_id, version_number DESC);
-CREATE INDEX IF NOT EXISTS hosted_site_versions_held_idx ON hosted_site_versions(created_at) WHERE status = 'held';
-CREATE INDEX IF NOT EXISTS hosted_site_versions_uploader_idx ON hosted_site_versions(uploaded_by, created_at);
+CREATE INDEX IF NOT EXISTS hosting_auth_codes_expiry_idx ON hosting_auth_codes(expires_at);
