@@ -629,3 +629,29 @@ CREATE TABLE IF NOT EXISTS legacy_domains (
 
 CREATE INDEX IF NOT EXISTS legacy_domains_github_user_idx ON legacy_domains(github_user_id) WHERE github_user_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS legacy_domains_owner_email_idx ON legacy_domains(lower(owner_email));
+
+-- "Sign in with Open Domains" for the Hosting by Open Domains service
+-- (server/routes/hosting-service.js). Same shape as the Design tables: one-use,
+-- short-lived consent requests and PKCE authorization codes.
+CREATE TABLE IF NOT EXISTS hosting_auth_requests (
+  request_hash text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_id uuid NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  state text NOT NULL,
+  challenge text NOT NULL,
+  redirect_uri text NOT NULL,
+  expires_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS hosting_auth_requests_expiry_idx ON hosting_auth_requests(expires_at);
+
+CREATE TABLE IF NOT EXISTS hosting_auth_codes (
+  code_hash text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_id uuid NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  challenge text NOT NULL,
+  redirect_uri text NOT NULL,
+  expires_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS hosting_auth_codes_expiry_idx ON hosting_auth_codes(expires_at);

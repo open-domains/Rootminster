@@ -289,6 +289,17 @@ export const MODULE_DEFINITIONS = Object.freeze({
     ],
     env: () => ({ enabled: Boolean(process.env.UMAMI_URL || process.env.UMAMI_API_URL), base_url: process.env.UMAMI_URL || process.env.UMAMI_BASE_URL || config.umami.apiUrl, api_endpoint: process.env.UMAMI_API_CLIENT_ENDPOINT || '', user_id: process.env.UMAMI_API_CLIENT_USER_ID || process.env.UMAMI_USER_ID || config.umami.username, api_secret: process.env.UMAMI_API_CLIENT_SECRET || process.env.UMAMI_APP_SECRET || config.umami.password, website_id: process.env.UMAMI_WEBSITE_ID || config.umami.websiteId }),
   },
+  hosting_service: {
+    name: 'Hosting by Open Domains', description: 'Connects the separate hosting service (open-domains/hosting): "Sign in with Open Domains", subdomain ownership checks for hosted sites, and the wildcard DNS record that sends every unused name on each main domain to the hosting server.', defaultEnabled: false,
+    fields: [
+      { key: 'base_url', label: 'Hosting service URL', type: 'url', required: true, description: 'The public hosting dashboard, for example https://hosting.open-domains.com.' },
+      { key: 'service_secret', label: 'Hosting service secret', type: 'secret', required: true, description: 'Use the same value as ROOTMINSTER_CLIENT_SECRET in the hosting service.' },
+      { key: 'origin_ipv4', label: 'Hosting server IPv4 address', type: 'text', required: true, description: 'The wildcard record, and any record a hosted name needs, points here through the Cloudflare proxy.' },
+      { key: 'origin_ipv6', label: 'Hosting server IPv6 address', type: 'text', description: 'Optional. Adds AAAA records too.' },
+      { key: 'manage_wildcards', label: 'Keep a wildcard record on every main domain', type: 'boolean', description: 'Adds a proxied * record pointing at the hosting server to each main domain. Names without their own records then show the hosting page ("available to register", or the hosted site). Existing * records not made by hosting are left alone.' },
+    ],
+    env: () => ({ enabled: false, base_url: 'https://hosting.open-domains.com', service_secret: '', origin_ipv4: '', origin_ipv6: '', manage_wildcards: true }),
+  },
   design: {
     name: 'Design by Open-Domains', description: 'Rootminster authorization, GitHub publishing and Open-Domains DNS for the Design site builder.', defaultEnabled: false,
     fields: [

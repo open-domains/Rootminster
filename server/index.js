@@ -24,6 +24,7 @@ import { registerDiscordRoutes } from './integrations/discord.js';
 import { registerPublicApiRoutes } from './routes/public-api.js';
 import { getModuleConfig, registerModuleSettingsRoutes } from './core/module-settings.js';
 import { registerDesignRoutes } from './routes/design.js';
+import { registerHostingServiceRoutes } from './routes/hosting-service.js';
 import { resolvePublicBranding } from './lib/public-branding.js';
 import { CSP_NONCE_PLACEHOLDER, contentSecurityPolicy } from './core/csp.js';
 import { captureServerException, closeServerGlitchTip, configureServerGlitchTip, registerGlitchTipRoutes } from './integrations/glitchtip.js';
@@ -106,7 +107,7 @@ app.addHook('preHandler', async (request, reply) => {
   if (!request.cookies?.[config.cookieName]) return;
   if (request.url === '/api/webhooks/stripe') return;
   if (request.method === 'POST' && request.url.split('?')[0] === '/api/auth/logout') return;
-  if (request.method === 'POST' && ['/oauth/authorize', '/api/design-auth/authorize'].includes(request.url.split('?')[0])) return;
+  if (request.method === 'POST' && ['/oauth/authorize', '/api/design-auth/authorize', '/api/hosting-auth/authorize'].includes(request.url.split('?')[0])) return;
   const origin = request.headers.origin;
   if (!origin || origin !== applicationOrigin) {
     return reply.code(403).send({ error: 'Cross-origin request rejected' });
@@ -157,6 +158,7 @@ await registerObserverRoutes(app);
 await registerContactRoutes(app);
 await registerDomainProviderRoutes(app);
 await registerDesignRoutes(app);
+await registerHostingServiceRoutes(app);
 await registerBackupRoutes(app);
 await registerTermsRoutes(app);
 await registerAccountDeletionRoutes(app);

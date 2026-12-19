@@ -15,6 +15,7 @@ import { scanLiveSubdomains } from './lib/threat-intel-scan.js';
 import { refreshShowcaseHealth } from './lib/showcase-health.js';
 import { createDiscordApi, createDiscordTickets } from './lib/discord-tickets.js';
 import { refreshAllDomainCapacity } from './lib/zone-record-limit.js';
+import { syncWildcards } from './lib/hosting-dns.js';
 
 const systemActor = { id: null, email: 'system@rootminster.local', role: 'admin', full_name: 'Rootminster Jobs' };
 
@@ -78,6 +79,19 @@ cron.schedule('40 5 * * *', () => withAdvisoryLock('rootminster:showcaseHealth',
     if (summary.checked) console.log('[jobs] showcase health', summary);
   } catch (error) {
     console.error('[jobs] showcase health failed', error);
+  }
+}), { timezone: 'UTC' });
+// Hosting by Open Domains: keep the proxied * record on every main domain (new domains pick it
+// up within the hour) and move hosting records along if the server address changes.
+cron.schedule('35 * * * *', () => withAdvisoryLock('rootminster:hostingWildcards', async () => {
+  try {
+    const settings = await getModuleConfig('hosting_service', { fresh: true });
+    if (!settings.enabled || !settings.manage_wildcards || !settings.origin_ipv4) return;
+    const report = await syncWildcards(settings);
+    const changed = report.filter((item) => item.created || item.updated || item.removed || item.moved || item.error);
+    if (changed.length) console.log('[jobs] hosting wildcards', changed);
+  } catch (error) {
+    console.error('[jobs] hosting wildcards failed', error);
   }
 }), { timezone: 'UTC' });
 // DNS record limits: close domains that are nearly full to new requests and reopen them once

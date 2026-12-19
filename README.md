@@ -155,6 +155,7 @@ Rootminster currently exposes modules for:
 - Cloudflare DNS
 - SMTP email
 - Hostinger Mail API email — see [Hostinger Mail](docs/hostinger-mail.md)
+- Hosting by Open Domains (the separate open-domains/hosting service) — see [Hosting Service](docs/hosting-service.md)
 - Cloudflare Turnstile
 - Stripe donations
 - Google OAuth
