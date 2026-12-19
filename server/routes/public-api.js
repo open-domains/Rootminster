@@ -6,6 +6,7 @@ import { recordUserActivity } from '../lib/inactive-accounts.js';
 import { randomToken, sha256 } from '../core/security.js';
 import { store } from '../core/store.js';
 import { ACME_CHALLENGE_LIFETIME_MS, ACME_TTL_SECONDS, acmeCredential, challengeBaseHostname, challengeName, validChallengeValue } from '../lib/acme-challenges.js';
+import { currentHostingAddresses, hostingSafeRecords } from '../lib/hosting-dns.js';
 import { isIP } from 'node:net';
 
 const API_VERSION = '1.3.0';
@@ -369,7 +370,8 @@ export async function registerPublicApiRoutes(app) {
     const domain = String(request.query?.domain || '').trim().toLowerCase();
     if (!domain) return error(reply, 400, 'missing_domain', 'The domain query parameter is required');
     const records = await store.filter('DnsRecord', { zone_name: domain }, 'name', 10_000);
-    return data(reply, records.map(publicRecord));
+    // Hosted names show "Managed by Hosting"; the hosting server's address and the * records stay private.
+    return data(reply, hostingSafeRecords(records, await currentHostingAddresses()).map(publicRecord));
   });
 
   app.get('/api/v1/me', { config: { rateLimit: readLimit } }, async (request, reply) => {

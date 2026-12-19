@@ -8,6 +8,7 @@ import DomainHealthPanel from '@/components/dns/DomainHealthPanel';
 import ShowcasePanel from '@/components/dns/ShowcasePanel';
 import DnsToolbar from '@/components/dns/DnsToolbar';
 import DnsRecordRow from '@/components/dns/DnsRecordRow';
+import HostingRecordRow from '@/components/dns/HostingRecordRow';
 import DnsAddRow from '@/components/dns/DnsAddRow';
 import DnsTemplateDialog from '@/components/dns/DnsTemplateDialog';
 import DnsImportDialog from '@/components/dns/DnsImportDialog';
@@ -254,7 +255,7 @@ export default function SubdomainDnsManager() {
   };
 
   const handleExport = () => {
-    const backup = createDnsBackup(subdomainName, records);
+    const backup = createDnsBackup(subdomainName, editableRecords);
     const blob = new Blob([`${JSON.stringify(backup, null, 2)}\n`], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -304,7 +305,11 @@ export default function SubdomainDnsManager() {
 
   const resetFilters = () => { setSearch(''); setTypeFilter('all'); setProxyFilter('all'); };
 
-  const filtered = useMemo(() => records.filter(r => {
+  // Hosted names show one "Managed by Hosting" row instead of their hosting records.
+  const hostedNames = useMemo(() => [...new Set(records.filter(r => r.hosting).map(r => r.name))], [records]);
+  const editableRecords = useMemo(() => records.filter(r => !r.hosting), [records]);
+
+  const filtered = useMemo(() => editableRecords.filter(r => {
     if (search) {
       const q = search.toLowerCase();
       if (!`${r.name} ${r.content} ${r.record_type}`.toLowerCase().includes(q)) return false;
@@ -315,7 +320,7 @@ export default function SubdomainDnsManager() {
       if (proxyFilter === 'dns' && r.proxied) return false;
     }
     return true;
-  }), [records, search, typeFilter, proxyFilter]);
+  }), [editableRecords, search, typeFilter, proxyFilter]);
 
   // ── Bulk actions ──
   const toggleSelect = (id) => setSelected(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -578,7 +583,7 @@ export default function SubdomainDnsManager() {
 
               {loading ? (
                 <tr><td colSpan={colSpan} className="text-center py-16"><div role="status" aria-label="Loading DNS records" className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" /></td></tr>
-              ) : filtered.length === 0 ? (
+              ) : filtered.length === 0 && !hostedNames.length ? (
                 <tr>
                   <td colSpan={colSpan} className="text-center py-16 text-muted-foreground">
                     <Globe size={28} className="mx-auto mb-3 opacity-40" />
@@ -586,7 +591,9 @@ export default function SubdomainDnsManager() {
                   </td>
                 </tr>
               ) : (
-                filtered.map(record => (
+                [...hostedNames.map(name => (
+                  <HostingRecordRow key={`hosting-${name}`} name={name} subdomainName={subdomainName} cols={cols} hostingUrl={config.hosting?.url} />
+                )), ...filtered.map(record => (
                   <DnsRecordRow
                     key={record.id}
                     record={record}
@@ -605,7 +612,7 @@ export default function SubdomainDnsManager() {
                     onDuplicate={handleDuplicate}
                     onDelete={handleDelete}
                   />
-                ))
+                ))]
               )}
             </tbody>
           </table>
