@@ -44,7 +44,7 @@ async function designModule() {
   return module;
 }
 
-async function serviceModule(request) {
+export async function serviceModule(request) {
   const module = await designModule();
   if (!sameSecret(bearer(request), module.service_secret)) throw Object.assign(new Error('Invalid Design client'), { status: 401 });
   return module;
@@ -64,7 +64,7 @@ async function profile(subject, sessionId, module) {
   return { issuer: new URL(config.appUrl).origin, audience: 'design', subject: user.id, email: user.email, email_verified: true, session_id: user.session_id };
 }
 
-async function serviceProfile(request, module) {
+export async function serviceProfile(request, module) {
   const subject = String(request.body?.subject || '');
   const sessionId = String(request.body?.session_id || '');
   if (!subject || !sessionId || subject.length > 128 || sessionId.length > 128) throw Object.assign(new Error('Invalid session'), { status: 400 });

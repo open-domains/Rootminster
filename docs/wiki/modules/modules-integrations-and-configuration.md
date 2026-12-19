@@ -31,6 +31,7 @@ Defined modules include:
 - `mcp`
 - `analytics`
 - `design`
+- `hosting` (see `docs/hosting.md`)
 
 ## Key Files
 
@@ -43,6 +44,7 @@ Defined modules include:
 - `server/integrations/glitchtip.js` / `src/lib/glitchtip.js` — monitoring.
 - `server/integrations/docker-manager.js` — Hostinger VPS Docker manager integration.
 - `server/routes/design.js` — Design site-builder authorization/publishing integration.
+- `server/lib/hosting.js`, `server/routes/hosting-routes.js` and `server/integrations/clamav.js` — Hosting by Open Domains.
 
 ## Data Storage
 

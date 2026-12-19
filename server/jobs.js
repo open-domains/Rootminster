@@ -13,6 +13,7 @@ import { cleanupExpiredAcmeChallenges } from './lib/acme-challenges.js';
 import { syncFeeds } from './lib/threat-intel.js';
 import { scanLiveSubdomains } from './lib/threat-intel-scan.js';
 import { refreshShowcaseHealth } from './lib/showcase-health.js';
+import { runHostingMaintenance } from './lib/hosting.js';
 import { createDiscordApi, createDiscordTickets } from './lib/discord-tickets.js';
 import { refreshAllDomainCapacity } from './lib/zone-record-limit.js';
 
@@ -78,6 +79,16 @@ cron.schedule('40 5 * * *', () => withAdvisoryLock('rootminster:showcaseHealth',
     if (summary.checked) console.log('[jobs] showcase health', summary);
   } catch (error) {
     console.error('[jobs] showcase health failed', error);
+  }
+}), { timezone: 'UTC' });
+// Hosting: take sites offline when their subdomain goes, clear orphaned folders, and
+// re-scan live sites with the latest ClamAV signatures. Needs the hosting volume mounted.
+cron.schedule('55 5 * * *', () => withAdvisoryLock('rootminster:hostingMaintenance', async () => {
+  try {
+    const summary = await runHostingMaintenance();
+    if (!summary.skipped) console.log('[jobs] hosting maintenance', summary);
+  } catch (error) {
+    console.error('[jobs] hosting maintenance failed', error);
   }
 }), { timezone: 'UTC' });
 // DNS record limits: close domains that are nearly full to new requests and reopen them once
