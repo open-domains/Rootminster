@@ -14,6 +14,15 @@ import {
   resolveOwnershipBase,
   syncOwnershipForNamespace,
 } from '../lib/subdomain-ownership.js';
+import { currentHostingAddresses, isHostingRecord } from '../lib/hosting-dns.js';
+
+const HOSTING_RECORD_MESSAGE = 'This record is managed by Hosting by Open Domains. Delete the site in the hosting dashboard to remove it.';
+
+// Owners can't change or delete the records that serve their hosted site; staff can.
+async function managedByHosting(record, user) {
+  if (['staff', 'admin'].includes(user?.role)) return false;
+  return isHostingRecord(record, await currentHostingAddresses());
+}
 
 const PROXYABLE = new Set(['A', 'AAAA', 'CNAME']);
 const TYPES = new Set(['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SRV', 'CAA', 'PTR']);
@@ -270,6 +279,7 @@ export default async function (req) {
       if (!rows.length) return Response.json({ error: 'DNS record not found' }, { status: 404 });
       const record = rows[0];
       if (!recordOwnedBy(record, user)) return Response.json({ error: 'Forbidden: you do not own this DNS record' }, { status: 403 });
+      if (await managedByHosting(record, user)) return Response.json({ error: HOSTING_RECORD_MESSAGE }, { status: 409 });
       if (!record.cloudflare_record_id || !record.zone_id) return Response.json({ error: 'Record is missing Cloudflare linkage' }, { status: 422 });
 
       const zone = { name: record.zone_name, zone_id: record.zone_id };
@@ -317,6 +327,7 @@ export default async function (req) {
       if (!rows.length) return Response.json({ error: 'DNS record not found' }, { status: 404 });
       const old = rows[0];
       if (!recordOwnedBy(old, user)) return Response.json({ error: 'Forbidden: you do not own this DNS record' }, { status: 403 });
+      if (await managedByHosting(old, user)) return Response.json({ error: HOSTING_RECORD_MESSAGE }, { status: 409 });
 
       const candidate = {
         ...old,

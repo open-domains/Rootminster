@@ -124,9 +124,9 @@ app.get('/api/health', async (_request, reply) => {
 });
 
 app.get('/api/config', async () => {
-  const [donations, google, github, discordOauth, discord, branding, glitchtip, socialSignupOnly, adsense] = await Promise.all([
+  const [donations, google, github, discordOauth, discord, branding, glitchtip, socialSignupOnly, adsense, hosting] = await Promise.all([
     getModuleConfig('donations'), getModuleConfig('google_oauth'), getModuleConfig('github_oauth'), getModuleConfig('discord_oauth'), getModuleConfig('discord_bot'),
-    getModuleConfig('branding'), getModuleConfig('glitchtip'), getModuleConfig('social_signup_only'), getModuleConfig('adsense'),
+    getModuleConfig('branding'), getModuleConfig('glitchtip'), getModuleConfig('social_signup_only'), getModuleConfig('adsense'), getModuleConfig('hosting_service'),
   ]);
   const publicBranding = resolvePublicBranding(branding, { discordInviteUrl: config.discordInviteUrl });
   return {
@@ -143,6 +143,8 @@ app.get('/api/config', async () => {
     } : { enabled: false },
     branding: publicBranding,
     ads: publicAdsConfig(adsense),
+    // Only the public dashboard link: the hosting server's address is never sent to browsers.
+    hosting: hosting.enabled && hosting.base_url ? { enabled: true, url: hosting.base_url } : { enabled: false },
   };
 });
 

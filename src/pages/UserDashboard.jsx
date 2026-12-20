@@ -100,7 +100,7 @@ function SubdomainRow({ records, namespace, pendingSubs, needsInfoSubs }) {
           <div className="min-w-0 flex-1">
             <p className="text-foreground font-mono text-sm font-medium truncate">{name}</p>
             {!hasMultiple && (
-              <p className="text-muted-foreground text-xs mt-0.5 font-mono truncate">{primary.record_type} → {primary.content}</p>
+              <p className="text-muted-foreground text-xs mt-0.5 font-mono truncate">{primary.hosting ? primary.content : `${primary.record_type} → ${primary.content}`}</p>
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -136,7 +136,7 @@ function SubdomainRow({ records, namespace, pendingSubs, needsInfoSubs }) {
         <div className="bg-muted/20 border-t border-border divide-y divide-border/60">
           {records.map(r => (
             <div key={r.id} className="flex items-center gap-3 px-5 py-2.5">
-              <span className="text-xs font-mono bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{r.record_type}</span>
+              <span className="text-xs font-mono bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{r.hosting ? 'Hosting' : r.record_type}</span>
               <span className="text-muted-foreground text-xs font-mono truncate flex-1">{r.content}</span>
               {r.proxied && <span className="text-accent text-xs" title="Proxied">☁</span>}
               <StatusBadge status={r.status || 'active'} />

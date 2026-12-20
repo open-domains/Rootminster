@@ -11,6 +11,7 @@ import { createPlatformClientFromRequest } from '../lib/platform-client.js';
 import { getRequestPolicy, isReservedName } from '../lib/request-policy.js';
 import { protectedBrandRefusal } from '../lib/brand-protection.js';
 import { invokeInternal } from '../core/function-runner.js';
+import { currentHostingAddresses, hostingSafeRecords } from '../lib/hosting-dns.js';
 import { apiIdentity, tokenHasScope, tokenAllowsRecord, tokenAllowsRequest } from '../routes/public-api.js';
 const SUBDOMAIN_REGEX = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$|^[a-z0-9]$/;
 async function authorize(req, scope) {
@@ -124,7 +125,7 @@ export default async function (req) {
                 return respond({ error: 'domain required' }, 400);
             const records = await platform.asServiceRole.entities.DnsRecord.filter({ zone_name: domain });
             return respond({
-                records: records.filter(r => r.status !== 'suspended').map(r => ({
+                records: hostingSafeRecords(records.filter(r => r.status !== 'suspended'), await currentHostingAddresses()).map(r => ({
                     name: r.name,
                     type: r.record_type,
                     content: r.content,

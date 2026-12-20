@@ -3,6 +3,7 @@ import { sendEmail } from '../core/mail.js';
 import { store } from '../core/store.js';
 import { accountExportFileName, deletionRequiresManualReview, publicAccountExport } from '../lib/account-privacy.js';
 import { deleteUserAccounts } from '../lib/admin-user-deletion.js';
+import { currentHostingAddresses, hostingSafeRecords } from '../lib/hosting-dns.js';
 import { platformName } from '../lib/platform-name.js';
 import { accountDeletionOutcomeEmail } from '../../shared/email-templates.js';
 import { requireAdmin, requireUser } from './route-guards.js';
@@ -112,7 +113,7 @@ async function userCaseSnapshot(user) {
       updated_date: user.updated_date,
     },
     subdomains: groups.SubdomainOwnership || [],
-    dns_records: groups.DnsRecord || [],
+    dns_records: hostingSafeRecords(groups.DnsRecord || [], await currentHostingAddresses()),
     showcase_listings: groups.ShowcaseEntry || [],
     requests: groups.SubdomainRequest || [],
     edit_requests: groups.EditRequest || [],

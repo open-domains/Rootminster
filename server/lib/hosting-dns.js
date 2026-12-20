@@ -1,4 +1,5 @@
 import { cloudflareFetch } from './cloudflare.js';
+import { getModuleConfig } from '../core/module-settings.js';
 import { sha256 } from '../core/security.js';
 import { store } from '../core/store.js';
 import { assertDomainRecordCapacity } from './zone-record-limit.js';
@@ -68,11 +69,12 @@ export async function inspectHostingDns(ownership, settings, { cfFetch = cloudfl
     preview: {
       hostname: ownership.full_name,
       wildcard: plan.wildcard,
-      conflicts: plan.conflicts.map(summary),
+      conflicts: plan.conflicts.map((record) => (isHostingRecord(record, hostingAddresses(settings)) ? { type: record.type, content: HOSTING_LABEL, proxied: true } : summary(record))),
       blocking: plan.blocking.map(summary),
       preserved: plan.preserved.map(summary),
-      satisfied: plan.satisfied.map(summary),
-      proposed: plan.missing.map((record) => ({ ...record, proxied: true })),
+      // The hosting records themselves are described, never their addresses.
+      satisfied: plan.satisfied.map((record) => ({ type: record.type, content: HOSTING_LABEL, proxied: true })),
+      proposed: plan.missing.map((record) => ({ type: record.type, content: HOSTING_LABEL, proxied: true })),
       revision: plan.revision,
       ready: !plan.missing.length && !plan.conflicts.length && !plan.blocking.length,
     },
@@ -189,4 +191,43 @@ async function moveHostingRecords(domain, desired, cfFetch) {
     moved += 1;
   }
   return moved;
+}
+
+// ── Keeping the hosting server's address out of sight ──
+// Users never see where hosted sites are served from. A hosted name's records show as
+// "Managed by Hosting" and the `*` records don't show at all. Staff and admins still see
+// the real records.
+
+export const HOSTING_LABEL = 'Managed by Hosting';
+
+export function hostingAddresses(settings = {}) {
+  return new Set(originRecords(settings).map((record) => record.content.toLowerCase()));
+}
+
+export function isHostingRecord(record, addresses = new Set()) {
+  if (!record) return false;
+  if (record.hosting === true || record.comment === HOSTING_COMMENT) return true;
+  const type = String(record.record_type || record.type || '').toUpperCase();
+  return ['A', 'AAAA'].includes(type) && addresses.has(String(record.content || '').trim().toLowerCase());
+}
+
+export function isWildcardName(name) {
+  return String(name || '').startsWith('*.');
+}
+
+// What a user may see of one record: null to leave it out, or a copy without the address.
+export function hostingSafeRecord(record, addresses) {
+  if (!isHostingRecord(record, addresses)) return record;
+  if (isWildcardName(record.name)) return null;
+  return { ...record, content: HOSTING_LABEL, hosting: true };
+}
+
+export function hostingSafeRecords(records, addresses) {
+  return records.map((record) => hostingSafeRecord(record, addresses)).filter(Boolean);
+}
+
+// The addresses to hide, from the module settings (cached by getModuleConfig).
+export async function currentHostingAddresses() {
+  const settings = await getModuleConfig('hosting_service').catch(() => ({}));
+  return hostingAddresses(settings);
 }

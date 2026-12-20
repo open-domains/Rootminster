@@ -1,6 +1,7 @@
 import { authenticateRequest, publicUser } from './auth.js';
 import { store } from '../core/store.js';
 import { getModuleConfig } from '../core/module-settings.js';
+import { currentHostingAddresses, hostingSafeRecord } from '../lib/hosting-dns.js';
 
 const PUBLIC_SETTINGS = new Set([
   'maintenance_mode', 'maintenance_message', 'notification_banner_enabled',
@@ -53,7 +54,14 @@ async function userCanRead(user, entity, record) {
   return false;
 }
 
-function redact(user, entity, record) {
+// Hosting by Open Domains records are shown to their owners as "Managed by Hosting", so the
+// hosting server's address stays private. Returns the addresses to hide, or null.
+async function hostingMask(user, entity) {
+  if (entity !== 'DnsRecord' || isElevated(user)) return null;
+  return currentHostingAddresses();
+}
+
+function redact(user, entity, record, hostingAddresses = null) {
   if (!record) return record;
   if (entity === 'User') return publicUser(record);
   const copy = { ...record };
@@ -71,6 +79,7 @@ function redact(user, entity, record) {
   if (entity === 'ApiToken') delete copy.token_hash;
   if (entity === 'TrustedDevice') delete copy.token_hash;
   if (entity === 'PlatformSettings' && user?.role !== 'admin' && !PUBLIC_SETTINGS.has(copy.key)) return null;
+  if (hostingAddresses) return hostingSafeRecord(copy, hostingAddresses);
   return copy;
 }
 
@@ -112,9 +121,10 @@ export async function registerEntityRoutes(app) {
     const requestedLimit = Math.min(Number(request.query?.limit) || 1000, 10_000);
     const rows = await store.filter(request.params.entity, filter, sort, isElevated(user) ? requestedLimit : 10_000, Number(request.query?.skip) || 0);
     const allowed = [];
+    const mask = await hostingMask(user, request.params.entity);
     for (const row of rows) {
       if (await userCanRead(user, request.params.entity, row)) {
-        const clean = redact(user, request.params.entity, row);
+        const clean = redact(user, request.params.entity, row, mask);
         if (clean) allowed.push(clean);
       }
       if (allowed.length >= requestedLimit) break;
@@ -129,7 +139,7 @@ export async function registerEntityRoutes(app) {
     const record = await store.get(request.params.entity, request.params.id);
     if (!record) return reply.code(404).send({ error: 'Not found' });
     if (!(await userCanRead(user, request.params.entity, record))) return reply.code(user ? 403 : 401).send({ error: user ? 'Forbidden' : 'Unauthorized' });
-    return { data: redact(user, request.params.entity, record) };
+    return { data: redact(user, request.params.entity, record, await hostingMask(user, request.params.entity)) };
   });
 
   app.post('/api/entities/:entity', async (request, reply) => {
@@ -161,7 +171,7 @@ export async function registerEntityRoutes(app) {
     // Editing an entry doesn't change who originally added it.
     if (request.params.entity === 'BlocklistEntry') delete body.added_by;
     const updated = await store.update(request.params.entity, request.params.id, body);
-    return { data: redact(user, request.params.entity, updated) };
+    return { data: redact(user, request.params.entity, updated, await hostingMask(user, request.params.entity)) };
   });
 
   app.delete('/api/entities/:entity/:id', async (request, reply) => {
@@ -171,6 +181,6 @@ export async function registerEntityRoutes(app) {
     if (!existing) return reply.code(404).send({ error: 'Not found' });
     if (!canWrite(user, request.params.entity, 'delete', existing)) return reply.code(user ? 403 : 401).send({ error: user ? 'Forbidden' : 'Unauthorized' });
     const deleted = await store.delete(request.params.entity, request.params.id);
-    return { data: redact(user, request.params.entity, deleted) };
+    return { data: redact(user, request.params.entity, deleted, await hostingMask(user, request.params.entity)) };
   });
 }

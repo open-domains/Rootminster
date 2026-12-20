@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOSTING_COMMENT, originRecords, planDns, planWildcard } from '../../server/lib/hosting-dns.js';
+import {
+  HOSTING_COMMENT, HOSTING_LABEL, hostingAddresses, hostingSafeRecord, hostingSafeRecords, inspectHostingDns, isHostingRecord, originRecords, planDns, planWildcard,
+} from '../../server/lib/hosting-dns.js';
 import { normalHostname, splitHostname } from '../../server/routes/hosting-service.js';
 
 const settings = { origin_ipv4: '203.0.113.10', origin_ipv6: '2001:DB8::10' };
@@ -93,4 +95,38 @@ test('hostnames are normalised and checked', () => {
   assert.equal(normalHostname(' Cat.Example.NET. '), 'cat.example.net');
   assert.equal(normalHostname('bad_name.example.net'), '');
   assert.equal(normalHostname('../etc'), '');
+});
+
+test('users never see the hosting server address', () => {
+  const addresses = hostingAddresses(settings);
+  const records = [
+    { id: '1', name: 'cat.example.org', record_type: 'A', content: '203.0.113.10', proxied: true, hosting: true },
+    { id: '2', name: 'cat.example.org', record_type: 'MX', content: 'mx.example.net' },
+    { id: '3', name: '*.example.org', record_type: 'A', content: '203.0.113.10', proxied: true },
+    { id: '4', name: 'dog.example.org', record_type: 'AAAA', content: '2001:DB8::10', proxied: true },
+    { id: '5', name: 'owl.example.org', record_type: 'A', content: '192.0.2.44' },
+  ];
+  const safe = hostingSafeRecords(records, addresses);
+  assert.deepEqual(safe.map((record) => record.id), ['1', '2', '4', '5']);
+  assert.equal(safe[0].content, HOSTING_LABEL);
+  assert.equal(safe[2].content, HOSTING_LABEL);
+  assert.equal(safe[2].hosting, true);
+  assert.equal(safe[3].content, '192.0.2.44');
+  assert.ok(!JSON.stringify(safe).includes('203.0.113.10'));
+  assert.ok(!JSON.stringify(safe).toLowerCase().includes('2001:db8::10'));
+  assert.equal(records[0].content, '203.0.113.10', 'the stored record is not changed');
+  assert.equal(isHostingRecord({ type: 'A', content: '198.51.100.1', comment: HOSTING_COMMENT }), true);
+  assert.equal(hostingSafeRecord(null, addresses), null);
+});
+
+test('the DNS preview sent to the hosting dashboard has no addresses', async () => {
+  const cfFetch = async () => ({ success: true, result: [
+    { id: '1', type: 'MX', content: 'mx.example.net' },
+    { id: '2', type: 'A', content: '203.0.113.10', proxied: false, comment: HOSTING_COMMENT },
+  ] });
+  const { preview } = await inspectHostingDns({ zone_id: 'z', full_name: 'cat.example.org' }, settings, { cfFetch });
+  assert.equal(preview.proposed.length, 2);
+  assert.ok(preview.proposed.every((record) => record.content === HOSTING_LABEL));
+  assert.equal(preview.conflicts[0].content, HOSTING_LABEL);
+  assert.ok(!JSON.stringify(preview).includes('203.0.113.10'));
 });

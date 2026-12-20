@@ -60,6 +60,24 @@ set) with the comment `Hosting by Open Domains`.
 Deleting a hosted site removes hosting's per-name records only when the name has other
 records too. Otherwise they stay, because a subdomain with no records is suspended.
 
+### Keeping the server address private
+
+Users never see the hosting server's address:
+
+- A hosted name's records reach their owner as one **Managed by Hosting** row in the DNS
+  manager (and as `Managed by Hosting` in the entity API, the public API, MCP tools and the
+  account export). Staff and admins still see the real records.
+- The `*` records are left out of every user-facing list, including the public
+  `/api/v1/dns/records`.
+- Owners can't edit or delete hosting records; the hosting dashboard removes them when a
+  site is deleted. Staff can.
+- The DNS preview sent to the hosting dashboard describes the records without addresses.
+- Browsers only get the hosting dashboard URL (`/api/config` → `hosting.url`).
+
+Records count as hosting records when they carry `hosting: true`, the comment
+`Hosting by Open Domains`, or an A/AAAA value equal to the module's server address
+(`server/lib/hosting-dns.js`, `hostingSafeRecords`).
+
 ### Certificates
 
 Cloudflare proxies every hosted name, so visitors see Cloudflare's certificate. Between

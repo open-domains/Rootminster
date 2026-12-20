@@ -11,6 +11,7 @@ import { jwksFromPrivateKey, oidcDiscoveryMetadata, oidcUserInfoFromUser, scopeI
 import { randomToken, sha256 } from '../core/security.js';
 import { serializeUser, store } from '../core/store.js';
 import { escapeHtml } from '../lib/html.js';
+import { currentHostingAddresses, hostingSafeRecords } from '../lib/hosting-dns.js';
 import {
   AI_REVIEW_DEFAULT_EXPORT, AI_REVIEW_INSTRUCTIONS, AI_REVIEW_MAX_DECISIONS, AI_REVIEW_MAX_EXPORT,
   aiReviewNotes, applyReviewDecisions, compactReviewItem, isUnreviewed, parseReviewDecisions,
@@ -336,7 +337,7 @@ async function applyAiDecision(item, user) {
 
 export async function callTool(name, args, user) {
   if (name === 'get_my_account') return toolResult({ account: { id: user.id, email: user.email, full_name: user.full_name, role: user.role } });
-  if (name === 'list_my_subdomains') return toolResult({ subdomains: await ownedRecords('DnsRecord', user, limitValue(args.limit)) });
+  if (name === 'list_my_subdomains') return toolResult({ subdomains: hostingSafeRecords(await ownedRecords('DnsRecord', user, limitValue(args.limit)), await currentHostingAddresses()) });
   if (name === 'list_my_requests') return toolResult(await searchRequestResults(args, user, undefined, true));
   if (!STAFF_ROLES.has(user.role)) throw Object.assign(new Error('This tool requires a staff or admin role'), { status: 403 });
   if (name === 'list_pending_reviews') {
