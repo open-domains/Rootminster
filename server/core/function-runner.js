@@ -1,8 +1,7 @@
 import { authenticateRequest } from '../routes/auth.js';
 import { config } from './config.js';
-import { sendEmail } from './mail.js';
+import { contactRecipient, sendEmail } from './mail.js';
 import { bindRequestActor } from '../lib/platform-client.js';
-import { getModuleConfig } from './module-settings.js';
 import { captureServerMessage } from '../integrations/glitchtip.js';
 
 const FUNCTION_NAMES = new Set([
@@ -121,8 +120,7 @@ export async function registerFunctionRoutes(app) {
     const message = { to: input.to, subject: input.subject, body: input.body, text: input.text };
     if (!actor) {
       delete message.text;
-      const email = await getModuleConfig('email');
-      message.to = email.contact_email || config.contactEmail;
+      message.to = await contactRecipient();
       message.subject = cleanContactBody(message.subject).slice(0, 200);
       message.body = cleanContactBody(message.body);
     } else if (actor.role !== 'admin') {

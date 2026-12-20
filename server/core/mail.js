@@ -46,12 +46,23 @@ export async function emailDeliveryEnabled() {
   return Boolean(await activeEmailHandler());
 }
 
+// Where contact form messages and staff alerts go. Hostinger Mail usually sends
+// from a no-reply mailbox, so while it is the active handler its own Contact
+// recipient wins; otherwise (or when it is blank) the Email module's is used.
+export async function contactRecipient() {
+  const hostinger = await getModuleConfig('hostinger_mail');
+  if (hostingerReady(hostinger) && hostinger.contact_email) return hostinger.contact_email;
+  const email = await getModuleConfig('email');
+  return email.contact_email || config.contactEmail;
+}
+
 // `body` is an HTML fragment (or a full HTML document, sent as is). Fragments
 // are wrapped in the branded email layout, and a plain-text part with the
 // links written out is added unless `text` is given. `preheader` is the short
 // summary inboxes show beside the subject; `footer` replaces the default
-// footer line (trusted HTML).
-export async function sendEmail({ to, subject, body, text, preheader, footer }) {
+// footer line (trusted HTML). `replyTo` sets the Reply-To header over SMTP; the
+// Hostinger Mail API has no Reply-To field, so it is dropped there.
+export async function sendEmail({ to, subject, body, text, preheader, footer, replyTo }) {
   const parts = buildEmailParts({ subject, body, text, preheader, footer, platformName: await platformName(), appUrl: config.appUrl });
   const hostinger = await getModuleConfig('hostinger_mail');
   if (hostingerReady(hostinger)) {
@@ -66,6 +77,7 @@ export async function sendEmail({ to, subject, body, text, preheader, footer }) 
   return transport.sendMail({
     from: smtp.from,
     to,
+    ...(replyTo ? { replyTo } : {}),
     subject,
     html: parts.html,
     text: parts.text,

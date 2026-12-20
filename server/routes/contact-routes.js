@@ -1,7 +1,5 @@
-import { config } from '../core/config.js';
 import { escapeHtml } from '../lib/html.js';
-import { emailDeliveryEnabled, sendEmail } from '../core/mail.js';
-import { getModuleConfig } from '../core/module-settings.js';
+import { contactRecipient, emailDeliveryEnabled, sendEmail } from '../core/mail.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,25 +21,29 @@ export function validateContactInput(input = {}) {
   return message;
 }
 
+// The reply link matters when Hostinger Mail sends: its API cannot set
+// Reply-To, so hitting Reply would answer the no-reply mailbox.
 export function contactEmailBody({ name, email, subject, message }) {
+  const mailto = `mailto:${email}?subject=${encodeURIComponent(`Re: ${subject}`)}`;
   return [
     '<p>New message from the Rootminster contact form.</p>',
     `<p><strong>From:</strong> ${escapeHtml(name || 'Not given')} &lt;${escapeHtml(email)}&gt;<br>`,
     `<strong>Subject:</strong> ${escapeHtml(subject)}</p>`,
     `<p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>`,
+    `<p><a href="${escapeHtml(mailto)}">Reply to ${escapeHtml(email)}</a></p>`,
   ].join('\n');
 }
 
-// Public contact form. Messages go to the email module's contact recipient.
+// Public contact form. Messages go to the contact recipient (Hostinger Mail's
+// when it sends, else the Email module's), with Reply-To set to the visitor.
 export async function registerContactRoutes(app) {
   app.post('/api/contact', { config: { rateLimit: { max: 8, timeWindow: '15 minutes' } } }, async (request, reply) => {
     const input = validateContactInput(request.body || {});
-    const email = await getModuleConfig('email');
-    const to = email.contact_email || config.contactEmail;
+    const to = await contactRecipient();
     if (!to || !(await emailDeliveryEnabled())) {
       return reply.code(503).send({ error: 'The contact form is not available right now. Please email us instead.' });
     }
-    await sendEmail({ to, subject: `[Contact] ${input.subject}`, body: contactEmailBody(input) });
+    await sendEmail({ to, replyTo: input.email, subject: `[Contact] ${input.subject}`, body: contactEmailBody(input) });
     return { success: true };
   });
 }
