@@ -8,7 +8,7 @@ import { backupEncryptionConfigured, decryptBackup, encryptBackup, sha256File } 
 import { config } from '../core/config.js';
 import { pool, withAdvisoryLock } from '../core/database.js';
 import { getModuleConfig } from '../core/module-settings.js';
-import { emailDeliveryEnabled, sendEmail } from '../core/mail.js';
+import { contactRecipient, emailDeliveryEnabled, sendEmail } from '../core/mail.js';
 import { createR2Client, r2Limits } from '../integrations/r2.js';
 import { ensureDeletedUserTombstoneTable, upsertDeletedUserTombstones } from './admin-user-deletion.js';
 
@@ -187,10 +187,10 @@ async function prepareCapacity(client, settings, incomingBytes, protectedKey = n
 
 async function notifyFailure(settings, error) {
   if (!settings.notify_on_failure) return;
-  const email = await getModuleConfig('email');
-  if (!email.contact_email || !(await emailDeliveryEnabled())) return;
+  const to = await contactRecipient();
+  if (!to || !(await emailDeliveryEnabled())) return;
   await sendEmail({
-    to: email.contact_email,
+    to,
     subject: 'Rootminster backup failed',
     body: `<p>A Rootminster database backup failed.</p><p>${String(error.message || error).replace(/[&<>"']/g, '')}</p><p>Open Module Settings to investigate.</p>`,
   }).catch((notificationError) => console.error('[backups] Failure notification could not be sent', notificationError));

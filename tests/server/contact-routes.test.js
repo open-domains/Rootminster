@@ -21,3 +21,8 @@ test('contactEmailBody escapes everything the visitor typed', () => {
   assert.doesNotMatch(body, /<script>|<img|<b>x/);
   assert.match(body, /line1<br>&lt;img src=x&gt;/);
 });
+
+test('contactEmailBody links a reply to the visitor, since Hostinger Mail cannot set Reply-To', () => {
+  const body = contactEmailBody({ name: 'Ada', email: 'ada@example.com', subject: 'DNS help & more', message: 'Hi' });
+  assert.match(body, /<a href="mailto:ada@example\.com\?subject=Re%3A%20DNS%20help%20%26%20more">Reply to ada@example\.com<\/a>/);
+});

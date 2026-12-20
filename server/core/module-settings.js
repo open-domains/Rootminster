@@ -160,12 +160,14 @@ export const MODULE_DEFINITIONS = Object.freeze({
       { key: 'api_token', label: 'Hostinger Mail API token', type: 'secret', required: true, description: 'Create a Mail API token in hPanel for the email order that holds the sending mailbox.' },
       { key: 'mailbox_resource_id', label: 'Mailbox resource ID', type: 'text', description: 'Leave blank when the token manages a single mailbox; it is filled in on save.' },
       { key: 'display_name', label: 'Sender display name', type: 'text', description: 'Shown next to the mailbox address. Defaults to the name in the Email module From address.' },
+      { key: 'contact_email', label: 'Contact recipient', type: 'text', description: 'Where contact form messages and staff alerts go while Hostinger Mail sends. Use this when the mailbox is a no-reply address. Defaults to the Email module contact recipient.' },
     ],
     env: () => ({
       enabled: Boolean(process.env.HOSTINGER_MAIL_API_TOKEN),
       api_token: process.env.HOSTINGER_MAIL_API_TOKEN || '',
       mailbox_resource_id: process.env.HOSTINGER_MAIL_MAILBOX_ID || '',
       display_name: process.env.HOSTINGER_MAIL_DISPLAY_NAME || '',
+      contact_email: process.env.HOSTINGER_MAIL_CONTACT_EMAIL || '',
     }),
   },
   turnstile: {
