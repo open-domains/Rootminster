@@ -1,12 +1,12 @@
-export async function getRequestPolicy(platform) {
+import { REQUEST_GATE_SETTING_KEYS, resolveRequestGate } from '../../shared/request-gate.js';
+
+// Requests are closed when the manual lock is on or a scheduled closure is running now.
+export async function getRequestPolicy(platform, now = Date.now()) {
   const rows = await platform.asServiceRole.entities.PlatformSettings.filter({
-    key: { $in: ['requests_locked', 'requests_locked_message'] },
+    key: { $in: REQUEST_GATE_SETTING_KEYS },
   });
   const settings = Object.fromEntries(rows.map((row) => [row.key, row.value]));
-  return {
-    locked: settings.requests_locked === 'true',
-    message: settings.requests_locked_message || 'New subdomain requests are temporarily closed.',
-  };
+  return resolveRequestGate(settings, now);
 }
 
 export function isReservedName(name, rules = []) {

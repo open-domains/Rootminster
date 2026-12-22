@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Plus, Trash2, Info, Globe2, Server, Link2, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
 import AvailabilityBadge from './AvailabilityBadge';
+import RequestsClosedModal from './RequestsClosedModal';
 import {
   RECORD_TYPES_BASE, RECORD_TYPES_NS_UNLOCKED, PROXIABLE_TYPES, MULTI_VALUE_TYPES,
   validateSubdomainLabel, validateRecordValue, getRecordValuePlaceholder, getRecordTypeHint
@@ -19,10 +20,12 @@ import {
 import { usePublicConfig } from '@/lib/public-config';
 import { loadTurnstile } from '@/lib/turnstile';
 import { isPublicSuffix } from '@/lib/psl-check';
+import { useAuth } from '@/lib/AuthContext';
+import { loadRequestGate } from '@/lib/request-gate';
 
 const DEFAULT_ROW = () => ({ record_type: 'A', record_value: '', ttl: 3600, proxied: false });
 
-export default function RequestModal({ open, onClose, onSuccess }) {
+function RequestForm({ open, onClose, onSuccess }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   const nsRequiresDonation = config.features.nsRequiresDonation;
@@ -427,4 +430,33 @@ export default function RequestModal({ open, onClose, onSuccess }) {
       </DialogContent>
     </Dialog>
   );
+}
+
+// Checks the request gate each time Add Domain is clicked. While requests are closed
+// (manual lock or a scheduled closure) users see why instead of the form. Staff and
+// admins can still continue to the form to test submissions.
+export default function RequestModal({ open, onClose, onSuccess }) {
+  const { user } = useAuth();
+  const [gate, setGate] = useState(null);
+  const [bypassed, setBypassed] = useState(false);
+  const canBypass = ['staff', 'admin'].includes(user?.role);
+
+  useEffect(() => {
+    if (!open) {
+      setGate(null);
+      setBypassed(false);
+      return;
+    }
+    let active = true;
+    loadRequestGate()
+      .then((next) => { if (active) setGate(next); })
+      .catch(() => { if (active) setGate({ locked: false }); });
+    return () => { active = false; };
+  }, [open]);
+
+  if (!open || !gate) return null;
+  if (gate.locked && !bypassed) {
+    return <RequestsClosedModal open gate={gate} onClose={onClose} canBypass={canBypass} onBypass={() => setBypassed(true)} />;
+  }
+  return <RequestForm open={open} onClose={onClose} onSuccess={onSuccess} />;
 }

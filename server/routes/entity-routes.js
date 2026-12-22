@@ -6,7 +6,7 @@ import { currentHostingAddresses, hostingSafeRecord } from '../lib/hosting-dns.j
 const PUBLIC_SETTINGS = new Set([
   'maintenance_mode', 'maintenance_message', 'notification_banner_enabled',
   'notification_banner_text', 'external_link_warning_enabled',
-  'requests_locked', 'requests_locked_message',
+  'requests_locked', 'requests_locked_message', 'requests_lock_schedule',
 ]);
 
 // Staff can create, edit and delete these, just like admins.
