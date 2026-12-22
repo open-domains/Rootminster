@@ -17,6 +17,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import BlocklistManager from '@/components/BlocklistManager';
 import ProtectedBrandsManager from '@/components/ProtectedBrandsManager';
 import TermsManager from '@/components/TermsManager';
+import RequestClosureScheduler from '@/components/RequestClosureScheduler';
+import { resolveRequestGate } from '../../shared/request-gate';
 import StatusBadge from '@/components/StatusBadge';
 import { isPublicSuffix } from '@/lib/psl-check';
 import { format } from 'date-fns';
@@ -125,6 +127,12 @@ export default function AdminSettings() {
   };
 
   useEffect(() => { load(); }, []);
+
+  const requestGate = resolveRequestGate({
+    requests_locked: requestsLocked ? 'true' : 'false',
+    requests_locked_message: requestsLockedMessage,
+    requests_lock_schedule: settings.requests_lock_schedule?.value,
+  });
 
   const fetchCloudflareZones = async () => {
     setLoadingZones(true);
@@ -268,8 +276,10 @@ export default function AdminSettings() {
       }
       toast.success(t("operational.admin_settings.setting_saved_08f62c"));
       load();
+      return true;
     } catch {
       toast.error(t("operational.admin_settings.failed_to_save_setting_f537d5"));
+      return false;
     } finally {
       setSaving((s) => ({ ...s, [key]: false }));
     }
@@ -425,8 +435,13 @@ export default function AdminSettings() {
               </div>
 
               {/* Global request gate */}
-              <SectionCard icon={LockKeyhole} iconTint={requestsLocked ? 'accent' : 'emerald'} title="Global Request Gate" description="Immediately lock or unlock new requests across every managed zone.">
+              <SectionCard icon={LockKeyhole} iconTint={requestGate.locked ? 'accent' : 'emerald'} title="Global Request Gate" description="Lock or unlock new requests across every managed zone, now or on a schedule.">
                 <div className="space-y-4">
+                  {requestGate.source === 'schedule' && (
+                    <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-foreground">
+                      Requests are closed right now by the scheduled closure <span className="font-medium">{requestGate.closure.title || 'Untitled Closure'}</span> until {format(new Date(requestGate.reopens_at), 'd MMM yyyy, HH:mm')}.
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <p className="text-sm font-medium text-foreground">Lock All New Requests</p>
@@ -446,6 +461,11 @@ export default function AdminSettings() {
                       </Button>
                     </div>
                   </div>
+                  <RequestClosureScheduler
+                    value={settings.requests_lock_schedule?.value}
+                    saving={saving.requests_lock_schedule}
+                    onSave={(value) => saveSetting('requests_lock_schedule', value)}
+                  />
                 </div>
               </SectionCard>
 
