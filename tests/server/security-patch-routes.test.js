@@ -237,3 +237,35 @@ for (const url of [...prefixes.map(prefix => `${prefix}/publicApi`), '/api/v1/re
     });
   }
 }
+
+test('SRV records are created and edited through Cloudflare data fields', async t => {
+  const f = await fixture(t);
+  const call = payload => f.app.inject({ method: 'POST', url: '/functions/manageDnsRecord', headers: { authorization: 'Bearer browser-session' }, payload });
+
+  const badName = await call({ action: 'create', name: 'mine.example.test', record_type: 'SRV', content: '10 5 25565 mc.example.org' });
+  assert.equal(badName.statusCode, 400, badName.body);
+  assert.match(JSON.parse(badName.body).error, /_service\._protocol/);
+  const badValue = await call({ action: 'create', name: '_minecraft._tcp.mine.example.test', record_type: 'SRV', content: '10 25565 mc.example.org' });
+  assert.equal(badValue.statusCode, 400, badValue.body);
+  const ipTarget = await call({ action: 'create', name: '_minecraft._tcp.mine.example.test', record_type: 'SRV', content: '10 5 25565 1.2.3.4' });
+  assert.equal(ipTarget.statusCode, 400, ipTarget.body);
+  assert.equal(f.providerCalls.length, 0);
+
+  const created = await call({ action: 'create', name: '_minecraft._tcp.mine.example.test', record_type: 'SRV', content: ' 10  5 25565 MC.Example.org. ' });
+  assert.equal(created.statusCode, 200, created.body);
+  assert.deepEqual(f.providerCalls.at(-1).payload, {
+    type: 'SRV', name: '_minecraft._tcp.mine.example.test', ttl: 3600, proxied: false,
+    data: { priority: 10, weight: 5, port: 25565, target: 'mc.example.org' },
+  });
+  const row = f.data.DnsRecord.find(record => record.record_type === 'SRV');
+  assert.equal(row.content, '10 5 25565 mc.example.org');
+  assert.equal(row.priority, 10);
+
+  const updated = await call({ action: 'update', record_id: row.id, content: '0 0 25570 mc2.example.org' });
+  assert.equal(updated.statusCode, 200, updated.body);
+  assert.equal(f.providerCalls.at(-1).method, 'PUT');
+  assert.deepEqual(f.providerCalls.at(-1).payload.data, { priority: 0, weight: 0, port: 25570, target: 'mc2.example.org' });
+  assert.equal(f.providerCalls.at(-1).payload.content, undefined);
+  assert.equal(row.content, '0 0 25570 mc2.example.org');
+  assert.equal(row.priority, 0);
+});

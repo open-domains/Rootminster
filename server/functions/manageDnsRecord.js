@@ -15,6 +15,7 @@ import {
   syncOwnershipForNamespace,
 } from '../lib/subdomain-ownership.js';
 import { currentHostingAddresses, isHostingRecord } from '../lib/hosting-dns.js';
+import { formatSrvContent, parseSrvContent, srvContentError, srvNameError } from '../../shared/dns-srv.js';
 
 const HOSTING_RECORD_MESSAGE = 'This record is managed by Hosting by Open Domains. Delete the site in the hosting dashboard to remove it.';
 
@@ -76,7 +77,21 @@ function validateValue(type, raw) {
   }
   if (type === 'NS' && (!/^[a-zA-Z0-9._-]+\.?$/.test(value) || !value.includes('.'))) return 'Invalid NS hostname';
   if (type === 'TXT' && value.length > 2048) return 'TXT value is too long';
+  if (type === 'SRV') return srvContentError(value);
   return null;
+}
+
+// Checks the parts of a record that depend on both its name and its value.
+function validateRecord(record) {
+  if (record.record_type === 'SRV') return srvNameError(record.name);
+  return null;
+}
+
+// SRV content is kept as "priority weight port target", with priority mirrored in its own field.
+function normalizeRecordValue(record) {
+  if (record.record_type !== 'SRV') return record;
+  const srv = parseSrvContent(record.content);
+  return srv ? { ...record, content: formatSrvContent(srv), priority: srv.priority } : record;
 }
 
 function zoneRelativeName(hostname, zoneName) {
@@ -199,7 +214,12 @@ function cloudflarePayload(record, zone) {
     proxied: PROXYABLE.has(record.record_type) ? !!record.proxied : false,
   };
   if (record.record_type === 'MX') payload.priority = priority;
-  if (record.record_type === 'SRV' && record.data) payload.data = record.data;
+  if (record.record_type === 'SRV') {
+    const srv = parseSrvContent(content);
+    if (!srv) throw new Error('Invalid SRV record content');
+    delete payload.content;
+    payload.data = srv;
+  }
   const canSetFlattenPerRecord = record.record_type === 'CNAME' && !record.proxied && record.name !== zone.name;
   if (canSetFlattenPerRecord && (record.cname_flatten === true || record._includeFlattenSetting)) {
     payload.settings = { flatten_cname: !!record.cname_flatten };
@@ -343,8 +363,9 @@ export default async function (req) {
       const nameError = validateHostname(candidate.name);
       if (nameError) return Response.json({ error: nameError }, { status: 400 });
       if (!TYPES.has(candidate.record_type)) return Response.json({ error: 'Unsupported record type' }, { status: 400 });
-      const valueError = validateValue(candidate.record_type, candidate.content);
+      const valueError = validateValue(candidate.record_type, candidate.content) || validateRecord(candidate);
       if (valueError) return Response.json({ error: valueError }, { status: 400 });
+      Object.assign(candidate, normalizeRecordValue(candidate));
       if (!PROXYABLE.has(candidate.record_type)) candidate.proxied = false;
       if (candidate.record_type !== 'CNAME') candidate.cname_flatten = false;
       const flattenError = validateFlatten(candidate);
@@ -415,12 +436,14 @@ export default async function (req) {
 
     const name = normalizeName(body.name);
     const recordType = String(body.record_type || '').toUpperCase();
-    const content = String(body.content || '').trim();
     const nameError = validateHostname(name);
     if (nameError) return Response.json({ error: nameError }, { status: 400 });
     if (!TYPES.has(recordType)) return Response.json({ error: 'Unsupported record type' }, { status: 400 });
-    const valueError = validateValue(recordType, content);
+    const rawContent = String(body.content || '').trim();
+    const valueError = validateValue(recordType, rawContent) || validateRecord({ name, record_type: recordType });
     if (valueError) return Response.json({ error: valueError }, { status: 400 });
+    const srvValue = normalizeRecordValue({ record_type: recordType, content: rawContent });
+    const content = srvValue.content;
     await assertNotBlocked(platform, recordType, content);
 
     const permissionBase = await assertUserCanManageName(platform, user, name, body.base_name);
@@ -444,7 +467,7 @@ export default async function (req) {
       proxied: PROXYABLE.has(recordType) ? !!body.proxied : false,
       cname_flatten: !!body.cname_flatten,
       _includeFlattenSetting: body.cname_flatten !== undefined,
-      priority: body.priority !== undefined ? Number(body.priority) : undefined,
+      priority: recordType === 'SRV' ? srvValue.priority : (body.priority !== undefined ? Number(body.priority) : undefined),
     };
     const flattenError = validateFlatten(candidate);
     if (flattenError) return Response.json({ error: flattenError }, { status: 400 });

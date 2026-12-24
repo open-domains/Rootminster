@@ -35,6 +35,16 @@ _sip._tcp.example.com. 3600 IN SRV 10 20 5060 sipserver.example.com.
         <LI><strong>Target:</strong> The hostname of the server running the service. Must have an A/AAAA record.</LI>
       </UL>
 
+      <H2>Adding an SRV Record to Your Subdomain</H2>
+      <P>
+        In your subdomain's DNS manager, click Add Record and choose <InlineCode>SRV</InlineCode>. Put the service and protocol in the name box, such as <InlineCode>_minecraft._tcp</InlineCode> or <InlineCode>_minecraft._tcp.play</InlineCode>. Put the value on one line as priority, weight, port and target, separated by spaces.
+      </P>
+      <CodeBlock label="Example Entry">
+{`Name:    _minecraft._tcp.play
+Type:    SRV
+Content: 0 5 25565 mc.yourserver.com`}
+      </CodeBlock>
+
       <InArticleAd />
 
       <H2>Real-World Examples</H2>

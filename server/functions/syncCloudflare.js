@@ -1,4 +1,5 @@
 import { createPlatformClientFromRequest } from '../lib/platform-client.js';
+import { srvContentFromCloudflare } from '../../shared/dns-srv.js';
 import { cloudflareGet as cfFetch } from '../lib/cloudflare.js';
 export default async function (req) {
     const platform = createPlatformClientFromRequest(req);
@@ -25,13 +26,14 @@ export default async function (req) {
         for (const rec of allRecords) {
             const subdomain = rec.name.replace(`.${zone_name}`, '').replace(zone_name, '@');
             const existing = await platform.asServiceRole.entities.DnsRecord.filter({ cloudflare_record_id: rec.id });
+            const content = rec.type === 'SRV' ? srvContentFromCloudflare(rec) : rec.content;
             const payload = {
                 zone_id, zone_name,
                 cloudflare_record_id: rec.id,
                 record_type: rec.type,
                 name: rec.name,
                 subdomain,
-                content: rec.content,
+                content,
                 proxied: rec.proxied || false,
                 ttl: rec.ttl,
                 priority: rec.priority || null,

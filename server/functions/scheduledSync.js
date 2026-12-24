@@ -1,4 +1,5 @@
 import { createPlatformClientFromRequest } from '../lib/platform-client.js';
+import { srvContentFromCloudflare } from '../../shared/dns-srv.js';
 import { cloudflareGet as cfFetch } from '../lib/cloudflare.js';
 const delay = (ms) => new Promise(r => setTimeout(r, ms));
 // Run items in chunks of `size`, with a pause between chunks to avoid rate limits
@@ -38,10 +39,11 @@ async function syncDomain(platform, domain) {
         const now = new Date().toISOString();
         for (const rec of allRecords) {
             const subdomain = rec.name.replace(`.${domain.name}`, '').replace(domain.name, '@');
+            const content = rec.type === 'SRV' ? srvContentFromCloudflare(rec) : rec.content;
             const payload = {
                 zone_id: domain.zone_id, zone_name: domain.name,
                 cloudflare_record_id: rec.id, record_type: rec.type,
-                name: rec.name, subdomain, content: rec.content,
+                name: rec.name, subdomain, content,
                 proxied: rec.proxied || false, ttl: rec.ttl,
                 priority: rec.priority || null, last_synced: now
             };
@@ -50,7 +52,7 @@ async function syncDomain(platform, domain) {
                 toCreate.push({ ...payload, managed: false });
             }
             else {
-                const changed = existing.content !== rec.content ||
+                const changed = existing.content !== content ||
                     existing.record_type !== rec.type ||
                     existing.proxied !== (rec.proxied || false) ||
                     existing.ttl !== rec.ttl ||

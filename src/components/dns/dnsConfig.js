@@ -1,5 +1,20 @@
+import { SRV_CONTENT_EXAMPLE, srvContentError, srvNameError } from '../../../shared/dns-srv.js';
+
 export const PROXYABLE_TYPES = ['A', 'AAAA', 'CNAME'];
-export const BASE_RECORD_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT'];
+export const BASE_RECORD_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'SRV'];
+
+// Placeholder shown in the content box of the Add row for each record type.
+export function contentPlaceholder(type) {
+  if (type === 'SRV') return SRV_CONTENT_EXAMPLE;
+  if (type === 'MX') return '10 mail.example.com';
+  return 'Value / target';
+}
+
+// Extra name rules for a record type, checked after validateAddName. Returns an error or null.
+export function validateNameForType(type, nameValidation) {
+  if (type !== 'SRV' || !nameValidation.valid) return null;
+  return nameValidation.isRoot ? srvNameError('') : srvNameError(nameValidation.label);
+}
 
 export const TTL_OPTIONS = [
   { v: 3600, l: 'Auto' },
@@ -77,6 +92,10 @@ export function validateContent(type, content) {
         ? { valid: true } : { valid: false, error: 'Invalid nameserver hostname' };
     case 'TXT':
       return v.length <= 2048 ? { valid: true } : { valid: false, error: 'TXT value is too long' };
+    case 'SRV': {
+      const error = srvContentError(v);
+      return error ? { valid: false, error } : { valid: true };
+    }
     default:
       return { valid: true };
   }
