@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import ProxyToggle from './ProxyToggle';
 import {
   PROXYABLE_TYPES, TTL_OPTIONS, validateAddName, validateContent,
-  checkConflict, sanitizeNameInput, RECORD_TYPE_GUIDES,
+  checkConflict, sanitizeNameInput, RECORD_TYPE_GUIDES, contentPlaceholder, validateNameForType,
 } from './dnsConfig';
 import { Check, X, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,9 @@ import { cn } from '@/lib/utils';
 export default function DnsAddRow({ form, setForm, availableTypes, baseName, existingRecords, cols, onSave, onCancel, saving }) {
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
-  const nameVal = validateAddName(form.name, baseName);
+  const baseNameVal = validateAddName(form.name, baseName);
+  const typeNameError = validateNameForType(form.record_type, baseNameVal);
+  const nameVal = typeNameError ? { ...baseNameVal, valid: false, error: typeNameError } : baseNameVal;
   const contentVal = validateContent(form.record_type, form.record_value);
   const conflict = (nameVal.valid && contentVal.valid)
     ? checkConflict(nameVal.full, form.record_type, form.record_value, existingRecords)
@@ -54,7 +56,7 @@ export default function DnsAddRow({ form, setForm, availableTypes, baseName, exi
           />
           <span className="text-muted-foreground/50 text-xs font-mono whitespace-nowrap truncate">{suffix}</span>
         </div>
-        {!nameVal.valid && form.name && <p className="text-[10px] text-destructive mt-0.5 truncate">{nameVal.error}</p>}
+        {!nameVal.valid && (form.name || typeNameError) && <p className={cn('text-[10px] text-destructive mt-0.5', typeNameError ? 'max-w-[220px]' : 'truncate')}>{nameVal.error}</p>}
       </td>
 
       {cols.type && (
@@ -77,8 +79,8 @@ export default function DnsAddRow({ form, setForm, availableTypes, baseName, exi
             value={form.record_value}
             onChange={e => set('record_value', e.target.value)}
             onKeyDown={onKey}
-            placeholder="Value / target"
-            className={cn('h-8 text-xs font-mono w-48', !contentVal.valid && form.record_value && 'border-destructive focus-visible:ring-destructive')}
+            placeholder={contentPlaceholder(form.record_type)}
+            className={cn('h-8 text-xs font-mono', form.record_type === 'SRV' ? 'w-64' : 'w-48', !contentVal.valid && form.record_value && 'border-destructive focus-visible:ring-destructive')}
           />
           {!contentVal.valid && form.record_value && <p className="text-[10px] text-destructive mt-0.5">{contentVal.error}</p>}
         </td>

@@ -1,7 +1,7 @@
 export const DNS_BACKUP_FORMAT = 'rootminster-dns-backup';
 export const DNS_BACKUP_VERSION = 1;
 
-const TRANSFERABLE_TYPES = new Set(['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS']);
+const TRANSFERABLE_TYPES = new Set(['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SRV']);
 
 function normalizeName(value) {
   return String(value || '').trim().toLowerCase().replace(/\.$/, '');
@@ -75,7 +75,7 @@ export function parseDnsBackup(source, expectedBaseName) {
     if (!content || content.length > 4096) throw new Error(`Record ${index + 1} has invalid content`);
     if (!Number.isInteger(ttl) || (ttl !== 1 && (ttl < 60 || ttl > 86400))) throw new Error(`Record ${index + 1} has an invalid TTL`);
     const priority = record.priority === undefined ? undefined : Number(record.priority);
-    if (priority !== undefined && (!Number.isInteger(priority) || priority < 0 || priority > 999)) throw new Error(`Record ${index + 1} has an invalid priority`);
+    if (priority !== undefined && (!Number.isInteger(priority) || priority < 0 || priority > (type === 'SRV' ? 65535 : 999))) throw new Error(`Record ${index + 1} has an invalid priority`);
     return {
       name,
       type,
