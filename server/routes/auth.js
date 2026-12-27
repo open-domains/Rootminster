@@ -45,7 +45,7 @@ export async function authenticateRequest(request, { allowMfaPending = false } =
             s.impersonator_user_id AS _impersonator_user_id,
             s.impersonation_reason AS _impersonation_reason,
             s.impersonation_started_at AS _impersonation_started_at,
-            admin.email AS _impersonator_email,
+            admin.email AS _impersonator_email, admin.role AS _impersonator_role,
             coalesce(admin.full_name, admin.email) AS _impersonator_name,
             EXISTS(SELECT 1 FROM webauthn_credentials wc WHERE wc.user_id = u.id) AS _passkey_enabled
      FROM sessions s JOIN users u ON u.id = s.user_id
@@ -65,6 +65,7 @@ export async function authenticateRequest(request, { allowMfaPending = false } =
     active: true,
     actor_id: row._impersonator_user_id,
     actor_email: row._impersonator_email,
+    actor_role: row._impersonator_role,
     actor_name: row._impersonator_name,
     reason: row._impersonation_reason,
     started_at: row._impersonation_started_at,
@@ -79,7 +80,9 @@ export async function markSessionMfaVerified(user) {
 
 export async function createSession(userId, request, reply, options = {}) {
   const token = randomToken(32);
-  const expires = new Date(Date.now() + config.sessionDays * 86_400_000);
+  const longest = Date.now() + config.sessionDays * 86_400_000;
+  // A shorter end, such as a 30-minute view-as session, can be asked for.
+  const expires = new Date(options.expiresAt ? Math.min(new Date(options.expiresAt).getTime(), longest) : longest);
   const result = await pool.query(
     `INSERT INTO sessions(user_id, token_hash, user_agent, ip, expires_at, mfa_verified_at,
                           impersonator_user_id, impersonation_reason, impersonation_started_at, parent_session_id)
@@ -108,7 +111,7 @@ async function sendVerification(user, token) {
   return verificationUrl;
 }
 
-async function issueVerification(user) {
+export async function issueVerification(user) {
   const token = randomToken(32);
   await pool.query('DELETE FROM email_verifications WHERE user_id = $1', [user.id]);
   await pool.query(

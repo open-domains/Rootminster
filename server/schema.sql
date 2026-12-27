@@ -181,6 +181,30 @@ CREATE INDEX IF NOT EXISTS discord_tickets_user_idx ON discord_tickets(user_id, 
 CREATE INDEX IF NOT EXISTS discord_tickets_unbound_idx ON discord_tickets(discord_user_id) WHERE user_id IS NULL;
 CREATE INDEX IF NOT EXISTS discord_tickets_status_idx ON discord_tickets(status, created_at DESC);
 
+-- "Log in as User" from /ticket-actions. The ticket opener approves or denies
+-- in the ticket channel; an approved grant lets that one staff member start a
+-- view-as session that ends 30 minutes after approval. expires_at is the
+-- approval deadline while pending and the session end once approved.
+-- interaction_token lets the approval reach the staff member's private panel;
+-- it is cleared once used and expires on Discord's side after 15 minutes.
+CREATE TABLE IF NOT EXISTS discord_login_grants (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ticket_id uuid NOT NULL REFERENCES discord_tickets(id) ON DELETE CASCADE,
+  target_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  staff_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  staff_discord_id text NOT NULL,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'denied', 'cancelled', 'ended')),
+  message_id text,
+  interaction_token text,
+  token_hash text UNIQUE,
+  session_id uuid REFERENCES sessions(id) ON DELETE SET NULL,
+  expires_at timestamptz NOT NULL,
+  decided_at timestamptz,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS discord_login_grants_ticket_idx ON discord_login_grants(ticket_id, created_at DESC);
+
 -- Redeploys started from Discord /deploy and carried out by the host-side
 -- deploy runner. The partial unique index allows one active run at a time.
 -- interaction_token lets the result edit the original Discord message; it is

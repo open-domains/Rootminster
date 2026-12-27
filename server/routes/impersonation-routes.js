@@ -3,7 +3,7 @@ import { config } from '../core/config.js';
 import { pool } from '../core/database.js';
 import { store } from '../core/store.js';
 
-async function audit(actor, action, target, reason, request, sessionId) {
+export async function auditImpersonation(actor, action, target, reason, request, sessionId) {
   await store.create('AuditLog', {
     actor_id: actor.id,
     actor_email: actor.email,
@@ -74,7 +74,7 @@ export async function registerImpersonationRoutes(app) {
   app.addHook('onResponse', async (request, reply) => {
     const target = request.impersonatedRequest;
     if (!target) return;
-    const actor = { id: target.impersonation.actor_id, email: target.impersonation.actor_email, role: 'admin' };
+    const actor = { id: target.impersonation.actor_id, email: target.impersonation.actor_email, role: target.impersonation.actor_role || 'admin' };
     await store.create('AuditLog', {
       actor_id: actor.id,
       actor_email: actor.email,
@@ -112,7 +112,7 @@ export async function registerImpersonationRoutes(app) {
       impersonationReason: reason,
       parentSessionId: actor._session_id,
     });
-    await audit(actor, 'impersonation_started', target, reason, request, session.id);
+    await auditImpersonation(actor, 'impersonation_started', target, reason, request, session.id);
     return { success: true, target: { id: target.id, email: target.email, full_name: target.full_name } };
   });
 
@@ -124,7 +124,7 @@ export async function registerImpersonationRoutes(app) {
       `SELECT admin.* FROM sessions parent
        JOIN users admin ON admin.id = parent.user_id
        WHERE parent.id = $1 AND admin.id = $2 AND parent.expires_at > now()
-         AND admin.status = 'active' AND admin.role = 'admin'`,
+         AND admin.status = 'active' AND admin.role IN ('staff', 'admin')`,
       [target._parent_session_id, target.impersonation.actor_id],
     );
     const actor = actorResult.rows[0];
@@ -133,7 +133,7 @@ export async function registerImpersonationRoutes(app) {
       reply.clearCookie(config.cookieName, { path: '/' });
       return reply.code(401).send({ error: 'The administrator session has expired. Sign in again.' });
     }
-    await audit(actor, 'impersonation_stopped', target, target.impersonation.reason, request, target._session_id);
+    await auditImpersonation(actor, 'impersonation_stopped', target, target.impersonation.reason, request, target._session_id);
     await pool.query('DELETE FROM sessions WHERE id = ANY($1::uuid[])', [[target._session_id, target._parent_session_id]]);
     await createSession(actor.id, request, reply, { mfaVerified: true });
     return { success: true };
