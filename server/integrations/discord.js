@@ -8,7 +8,8 @@ import { normalizeEmail, syncOwnershipForNamespace } from '../lib/subdomain-owne
 import { giveDonorRole } from '../lib/discord-donor-role.js';
 import { createDiscordDeploys, createRunnerClient } from '../lib/discord-deploy.js';
 import crypto from 'node:crypto';
-import { authenticateRequest } from '../routes/auth.js';
+import { authenticateRequest, createSession, issueVerification } from '../routes/auth.js';
+import { auditImpersonation } from '../routes/impersonation-routes.js';
 import { config } from '../core/config.js';
 import { getModuleConfig } from '../core/module-settings.js';
 import { pool, transaction } from '../core/database.js';
@@ -68,6 +69,19 @@ export const ticketActions = createTicketActions({
   sendPasswordReset,
   assignSubdomain,
   audit: auditAs,
+  appUrl: config.appUrl,
+  setNsUnlocked: ({ account, enabled }) => store.update('User', account.id, { ns_unlocked: enabled }),
+  resendVerification: (account) => issueVerification(account),
+  signOutEverywhere: async (account) => (await pool.query('DELETE FROM sessions WHERE user_id = $1', [account.id])).rowCount,
+  // A private follow-up on the staff member's own /ticket-actions panel.
+  followUp: async (token, payload) => {
+    const bot = await botConfigured();
+    if (!bot) return;
+    const response = await fetch(`${DISCORD_API}/webhooks/${bot.application_id}/${token}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, flags: EPHEMERAL }),
+    });
+    if (!response.ok) throw new Error(`Discord follow-up failed (${response.status})`);
+  },
   migrateDomains: ({ githubEmail, owner, actor }) => invokeInternal('adminMigrateDomains', { github_email: githubEmail, target_user_id: owner.id }, actor),
 });
 
@@ -219,6 +233,7 @@ async function commandResponse(interaction) {
   const actor = await requireLinked(interaction);
   if (String(interaction.data?.custom_id || '').startsWith('dp:')) return deploys.component(interaction, actor, identity);
   if (String(interaction.data?.custom_id || '').startsWith('ta:')) return ticketActions.component(interaction, actor, identity);
+  if (String(interaction.data?.custom_id || '').startsWith('tl:')) return ticketActions.loginControl(interaction, actor, identity);
   if ([3, 5].includes(interaction.type)) return ticketControl ? tickets.component(interaction, actor, identity) : requestUi.component(interaction, actor);
   if (tickets.isContextCommand(interaction)) return tickets.contextCommand(interaction, actor, identity);
   if (interaction.data?.name === 'ticket') return tickets.start();
@@ -336,6 +351,30 @@ export async function registerDiscordRoutes(app) {
     if (!ticket || (!elevated && ticket.user_id !== user.id)) return reply.code(404).send({ error: 'Ticket not found' });
     if (request.query?.format === 'txt') return reply.type('text/plain; charset=utf-8').header('Content-Disposition', `attachment; filename="ticket-${ticket.number}.txt"`).send(transcriptText(ticket));
     return { ticket: elevated ? ticket : { ...ticket, claimed_by_email: undefined, closed_by_email: undefined } };
+  });
+
+  // "Open Login Session" from /ticket-actions. The staff member must already be
+  // signed in as themselves in this browser; their session is kept as the
+  // parent so Stop Viewing as User returns them to it.
+  app.get('/api/discord/login-session', { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, async (request, reply) => {
+    const token = String(request.query?.token || '');
+    const actor = await authenticateRequest(request);
+    if (!actor) return reply.redirect(`/login?return_to=${encodeURIComponent(`/api/discord/login-session?token=${encodeURIComponent(token)}`)}`);
+    let redeemed;
+    try {
+      redeemed = await ticketActions.redeemLogin(token, actor);
+    } catch (error) {
+      if (!error.userMessage) throw error;
+      return reply.code(403).type('text/plain; charset=utf-8').send(error.message);
+    }
+    const { grant, target, ticket, reason } = redeemed;
+    const session = await createSession(target.id, request, reply, {
+      mfaVerified: true, impersonatorUserId: actor.id, impersonationReason: reason,
+      parentSessionId: actor._session_id, expiresAt: grant.expires_at,
+    });
+    await auditImpersonation(actor, 'impersonation_started', target, reason, request, session.id);
+    await ticketActions.loginStarted({ grant, ticket, sessionId: session.id });
+    return reply.redirect('/user-dashboard');
   });
 
   app.post('/api/discord/interactions', { config: { rawBody: true, rateLimit: false } }, async (request, reply) => {

@@ -23,6 +23,8 @@ const accounts = [{ ...owner, status: 'active' }, { ...stranger, status: 'active
 
 function fakeDb() {
   const tickets = [];
+  const grants = [];
+  const deletedSessions = [];
   let number = 0;
   const query = async (text, values = []) => {
     const sql = text.replace(/\s+/g, ' ').trim();
@@ -60,12 +62,53 @@ function fakeDb() {
     if (sql.startsWith('SELECT * FROM discord_tickets WHERE discord_user_id')) { const rows = tickets.filter((ticket) => ticket.discord_user_id === values[0] && ticket.status !== 'opening').reverse(); return { rows, rowCount: rows.length }; }
     if (sql.includes('FROM discord_accounts d JOIN users u')) { const rows = values[0] === USER_DISCORD ? [{ id: owner.id, email: owner.email, role: owner.role, status: 'active', created_at: owner.created_date }] : []; return { rows, rowCount: rows.length }; }
     if (sql.startsWith('SELECT id, email, role, status FROM users WHERE email')) { const rows = accounts.filter((account) => account.email === values[0]); return { rows, rowCount: rows.length }; }
-    if (sql.startsWith('SELECT id, email, role, status, created_at FROM users WHERE id')) { const rows = accounts.filter((account) => account.id === values[0]); return { rows, rowCount: rows.length }; }
+    if (sql.startsWith('SELECT id, email, role, status, created_at, ns_unlocked, email_verified_at FROM users WHERE id') || sql.startsWith('SELECT id, email, role, status FROM users WHERE id')) { const rows = accounts.filter((account) => account.id === values[0]).map((account) => ({ ns_unlocked: false, email_verified_at: null, ...account })); return { rows, rowCount: rows.length }; }
+    if (sql.startsWith('SELECT u.created_at, u.last_active_at')) return { rows: [{ created_at: new Date('2026-01-01T00:00:00Z'), last_active_at: null, email_verified_at: new Date('2026-01-02T00:00:00Z'), totp_enabled: true, passkey: false, providers: 'github', discord_username: 'Owner Person', ns_unlocked: false, legacy_donor: false }], rowCount: 1 };
+    if (sql.startsWith('SELECT user_id FROM discord_accounts WHERE discord_user_id')) { const rows = values[0] === USER_DISCORD ? [{ user_id: owner.id }] : []; return { rows, rowCount: rows.length }; }
+    // Login grants for "Log in as User".
+    const live = (grant) => Date.parse(grant.expires_at) > Date.now();
+    const grantById = () => grants.find((grant) => grant.id === values[0]);
+    const one = (grant) => (grant ? { rows: [{ ...grant }], rowCount: 1 } : { rows: [], rowCount: 0 });
+    if (sql.startsWith('SELECT * FROM discord_login_grants WHERE ticket_id')) return one(grants.filter((grant) => grant.ticket_id === values[0] && ['pending', 'approved'].includes(grant.status) && live(grant)).at(-1));
+    if (sql.startsWith('UPDATE discord_login_grants SET token_hash = $2')) { const grant = grantById(); if (!grant || grant.used_at) return one(null); grant.token_hash = values[1]; return one(grant); }
+    if (sql.startsWith("UPDATE discord_login_grants SET status = 'cancelled'")) { for (const grant of grants) if (grant.ticket_id === values[0] && grant.status === 'pending') Object.assign(grant, { status: 'cancelled', interaction_token: null }); return { rows: [], rowCount: 0 }; }
+    if (sql.startsWith('INSERT INTO discord_login_grants')) {
+      const [ticket_id, target_user_id, staff_user_id, staff_discord_id, interaction_token, minutes] = values;
+      const grant = { id: `eeeeeeee-eeee-4eee-8eee-${String(grants.length + 1).padStart(12, '0')}`, ticket_id, target_user_id, staff_user_id, staff_discord_id, interaction_token, status: 'pending', expires_at: new Date(Date.now() + minutes * 60_000), used_at: null, session_id: null, token_hash: null };
+      grants.push(grant);
+      return one(grant);
+    }
+    if (sql.startsWith('UPDATE discord_login_grants SET message_id')) { grantById().message_id = values[1]; return one(grantById()); }
+    if (sql.startsWith('UPDATE discord_login_grants SET interaction_token = NULL')) { grantById().interaction_token = null; return one(grantById()); }
+    if (sql.startsWith('UPDATE discord_login_grants SET session_id')) { grantById().session_id = values[1]; return one(grantById()); }
+    if (sql.startsWith('SELECT g.*, t.number')) {
+      const grant = grantById();
+      const ticket = grant && tickets.find((item) => item.id === grant.ticket_id);
+      return one(grant && { ...grant, number: ticket.number, opener_discord_id: ticket.discord_user_id, channel_id: ticket.channel_id, channel_deleted_at: ticket.channel_deleted_at });
+    }
+    if (sql.startsWith('UPDATE discord_login_grants SET status = $2')) {
+      const grant = grantById();
+      if (!grant || grant.status !== 'pending' || !live(grant)) return one(null);
+      Object.assign(grant, { status: values[1], decided_at: new Date(), ...(values[1] === 'approved' ? { expires_at: new Date(Date.now() + values[2] * 60_000) } : {}) });
+      return one(grant);
+    }
+    if (sql.startsWith("UPDATE discord_login_grants SET status = 'ended'")) {
+      const grant = grantById();
+      if (!grant || !['pending', 'approved'].includes(grant.status)) return one(null);
+      Object.assign(grant, { status: 'ended', token_hash: null, interaction_token: null });
+      return one(grant);
+    }
+    if (sql.startsWith('UPDATE discord_login_grants SET used_at = now()')) {
+      const grant = grants.find((item) => item.token_hash === values[0] && item.staff_user_id === values[1] && item.status === 'approved' && !item.used_at && live(item));
+      if (grant) Object.assign(grant, { used_at: new Date(), token_hash: null });
+      return one(grant);
+    }
+    if (sql.startsWith('DELETE FROM sessions WHERE id')) { deletedSessions.push(values[0]); return { rows: [], rowCount: 1 }; }
     if (sql.startsWith('UPDATE discord_tickets SET user_id = $2')) { Object.assign(byId(), { user_id: values[1] }); return { rows: [], rowCount: 1 }; }
     if (sql.startsWith('SELECT * FROM discord_tickets WHERE')) return { rows: [...tickets], rowCount: tickets.length };
     throw new Error(`Unexpected query: ${sql}`);
   };
-  return { tickets, query, transaction: (callback) => callback({ query }) };
+  return { tickets, grants, deletedSessions, query, transaction: (callback) => callback({ query }) };
 }
 
 function setup({ settings: overrides = {}, records, failChannel = false, history } = {}) {
@@ -90,6 +133,7 @@ function setup({ settings: overrides = {}, records, failChannel = false, history
         channels += 1;
         return { id: `30000000000000000${channels}` };
       }
+      if (method === 'POST' && path.endsWith('/messages')) return { id: `50000000000000000${calls.length}` };
       if (method === 'GET') return history || [
         { id: '2', author: { id: USER_DISCORD, username: 'owner' }, timestamp: '2026-11-26T10:01:00Z', content: 'It still fails', attachments: [{ filename: 'shot.png', url: 'https://cdn.example/shot.png' }] },
         { id: '1', author: { id: BOT, username: 'bot', bot: true }, timestamp: '2026-11-26T10:00:00Z', content: '', embeds: [{ title: 'Ticket #1' }] },
@@ -352,6 +396,11 @@ function setupActions() {
     migrateDomains: async ({ githubEmail, owner: target }) => { done.push(['migrate', githubEmail, target.id]); return { found: 2, imported: 3, skipped: 1, legacy_granted: false, details: [{ full_name: 'a.example.com', status: 'imported' }, { full_name: 'a.example.com', status: 'imported' }, { full_name: 'b.example.com', status: 'imported' }] }; },
     assignSubdomain: async ({ hostname, owner: target }) => { done.push(['assign', hostname, target.id]); return { name: hostname, records: 2, moved: 0 }; },
     audit: async (entry) => { done.push(['audit', entry.action]); },
+    setNsUnlocked: async ({ account, enabled }) => { done.push(['ns', account.id, enabled]); accounts.find((item) => item.id === account.id).ns_unlocked = enabled; },
+    resendVerification: async (account) => { done.push(['verify', account.email]); },
+    signOutEverywhere: async (account) => { done.push(['signout', account.email]); return 3; },
+    followUp: async (token, payload) => { done.push(['followUp', token, payload]); },
+    appUrl: 'https://example.test',
   });
   return { ...base, actions, done };
 }
@@ -438,4 +487,118 @@ test('ticket text uses the branded site name', async () => {
   await tickets.component(submitEvent('other', 'none'), owner, ownerIdentity);
   assert.ok(calls.at(-1).embeds[0].fields.some((field) => field.name === 'Acme Hosting account'));
   assert.ok(!JSON.stringify(calls).includes('Rootminster'));
+});
+
+test('staff can toggle NS records, view account info, resend verification and sign the user out', async () => {
+  const { tickets, actions, db, calls, done } = setupActions();
+  await tickets.component(submitEvent('other', 'none'), owner, ownerIdentity);
+  const ticket = db.tickets[0];
+  const run = (action) => actions.component({ type: 3, data: { custom_id: `ta:${action}:${ticket.id}` } }, staffUser, staffIdentity);
+  try {
+    const panel = await actions.panel(staffUser, ticket.channel_id);
+    assert.equal(buttons(panel).find((control) => control.custom_id === `ta:ns:${ticket.id}`).label, 'Enable NS Records');
+
+    const enabled = await run('ns');
+    assert.deepEqual(done.find((item) => item[0] === 'ns'), ['ns', owner.id, true]);
+    assert.match(enabled.content, /NS records enabled for owner@example\.com/);
+    assert.equal(buttons(enabled).find((control) => control.custom_id === `ta:ns:${ticket.id}`).label, 'Disable NS Records');
+    assert.match(posted(calls, ticket.channel_id).at(-1), /enabled NS records on your Open Domains account/);
+    await run('ns');
+    assert.match(posted(calls, ticket.channel_id).at(-1), /turned off NS records/);
+
+    const before = posted(calls, ticket.channel_id).length;
+    const info = await run('info');
+    assert.match(info.content, /Two-factor on · passkey no · sign-in with github/);
+    assert.match(info.content, /2 subdomains · 1 open request/);
+    assert.equal(posted(calls, ticket.channel_id).length, before, 'account info stays private to staff');
+
+    await run('verify');
+    assert.deepEqual(done.find((item) => item[0] === 'verify'), ['verify', owner.email]);
+    assert.match(posted(calls, ticket.channel_id).at(-1), /new verification email to o\*\*\*@example\.com/);
+
+    assert.match((await run('signout')).content, /Ended 3 sessions/);
+    assert.match(posted(calls, ticket.channel_id).at(-1), /signed your Open Domains account out of every browser/);
+  } finally {
+    accounts[0].ns_unlocked = false;
+  }
+});
+
+test('log in as user needs the opener to approve, then gives staff a single-use 30-minute link', async () => {
+  const { tickets, actions, db, calls, done } = setupActions();
+  await tickets.component(submitEvent('other', 'none'), owner, ownerIdentity);
+  const ticket = db.tickets[0];
+  const press = (custom_id, actor, identity, token) => actions.component({ type: 3, token, data: { custom_id } }, actor, identity);
+  const answer = (custom_id, actor, identity) => actions.loginControl({ type: 3, data: { custom_id } }, actor, identity);
+
+  const asked = await press(`ta:login:${ticket.id}`, staffUser, staffIdentity, 'staff-interaction-token');
+  assert.match(asked.content, /Asked <@200000000000000001> to approve/);
+  assert.equal(buttons(asked).find((control) => control.custom_id === `ta:login:${ticket.id}`).label, 'Awaiting Approval');
+  const request = calls.filter((call) => call.method === 'POST' && call.path === `/channels/${ticket.channel_id}/messages`).at(-1).body;
+  assert.match(request.content, /is asking to log in to your Open Domains account/);
+  assert.deepEqual(request.allowed_mentions.users, [USER_DISCORD]);
+  const grant = db.grants[0];
+  assert.deepEqual(buttons(request).map((control) => control.custom_id), [`tl:approve:${grant.id}`, `tl:deny:${grant.id}`]);
+
+  // Nobody but the opener, signed in to the bound account, can approve.
+  await assert.rejects(answer(`tl:approve:${grant.id}`, staffUser, staffIdentity), /Only the person who opened this ticket/);
+  await assert.rejects(answer(`tl:approve:${grant.id}`, stranger, ownerIdentity), /Only the person who opened this ticket/);
+
+  const approved = await answer(`tl:approve:${grant.id}`, owner, ownerIdentity);
+  assert.match(approved.content, /You approved the login/);
+  assert.equal(grant.status, 'approved');
+  const minutes = (grant.expires_at - Date.now()) / 60_000;
+  assert.ok(minutes > 29 && minutes <= 30, 'the session window is 30 minutes from approval');
+  assert.ok(calls.some((call) => call.method === 'PATCH' && call.path === `/channels/${ticket.channel_id}/messages/${grant.message_id}` && /approved a login/.test(call.body.content)));
+  await assert.rejects(answer(`tl:approve:${grant.id}`, owner, ownerIdentity), /already answered/);
+
+  const followUp = done.find((item) => item[0] === 'followUp');
+  assert.equal(followUp[1], 'staff-interaction-token');
+  assert.equal(grant.interaction_token, null, 'the staff interaction token is used once');
+  const link = buttons(followUp[2]).find((control) => control.style === 5);
+  assert.equal(link.label, 'Open Login Session');
+  const token = new URL(link.url).searchParams.get('token');
+  assert.ok(link.url.startsWith('https://example.test/api/discord/login-session?token='));
+
+  // A refreshed panel rotates the token, so the old link stops working.
+  const refreshed = await press(`ta:panel:${ticket.id}`, staffUser, staffIdentity);
+  const fresh = new URL(buttons(refreshed).find((control) => control.style === 5).url).searchParams.get('token');
+  await assert.rejects(actions.redeemLogin(token, staffUser), /expired, was already used/);
+  await assert.rejects(actions.redeemLogin(fresh, { ...staffUser, id: 'ffffffff-ffff-4fff-8fff-ffffffffffff' }), /expired, was already used/);
+  await assert.rejects(actions.redeemLogin(fresh, owner), /own staff account/);
+
+  const redeemed = await actions.redeemLogin(fresh, staffUser);
+  assert.equal(redeemed.target.id, owner.id);
+  assert.match(redeemed.reason, /Discord ticket #1/);
+  await assert.rejects(actions.redeemLogin(fresh, staffUser), /expired, was already used/, 'single use');
+  await actions.loginStarted({ ...redeemed, sessionId: 'session-1' });
+  assert.match(posted(calls, ticket.channel_id).at(-1), /is now logged in to your Open Domains account/);
+
+  // The opener can end it from the ticket, which deletes the session.
+  await actions.loginControl({ type: 3, data: { custom_id: `tl:end:${grant.id}` } }, owner, ownerIdentity);
+  assert.equal(grant.status, 'ended');
+  assert.deepEqual(db.deletedSessions, ['session-1']);
+  assert.ok(done.some((item) => item[1] === 'discord_login_ended'));
+});
+
+test('log in as user is refused when the opener cannot approve for the bound account', async () => {
+  const { tickets, actions, db } = setupActions();
+  await tickets.contextCommand(openFromMessage(), staffUser, staffIdentity);
+  const ticket = db.tickets[0];
+  await actions.component(form(`ta:bound:${ticket.id}`, { email: 'other@example.com' }), staffUser, staffIdentity);
+  await assert.rejects(actions.component({ type: 3, data: { custom_id: `ta:login:${ticket.id}` } }, staffUser, staffIdentity), /has not linked their Discord to other@example\.com/);
+  assert.equal(db.grants.length, 0);
+});
+
+test('a denied login request tells staff and gives no link', async () => {
+  const { tickets, actions, db, done } = setupActions();
+  await tickets.component(submitEvent('other', 'none'), owner, ownerIdentity);
+  const ticket = db.tickets[0];
+  await actions.component({ type: 3, token: 't', data: { custom_id: `ta:login:${ticket.id}` } }, staffUser, staffIdentity);
+  const grant = db.grants[0];
+  assert.match((await actions.loginControl({ type: 3, data: { custom_id: `tl:deny:${grant.id}` } }, owner, ownerIdentity)).content, /declined/);
+  assert.equal(grant.status, 'denied');
+  assert.match(done.find((item) => item[0] === 'followUp')[2].content, /declined your login request/);
+  const panel = await actions.component({ type: 3, data: { custom_id: `ta:panel:${ticket.id}` } }, staffUser, staffIdentity);
+  assert.equal(buttons(panel).find((control) => control.custom_id === `ta:login:${ticket.id}`).disabled, false);
+  assert.ok(!buttons(panel).some((control) => control.style === 5));
 });

@@ -93,8 +93,22 @@ Staff run `/ticket-actions` inside a ticket channel. It opens a control panel th
 | **Migrate GitHub Domains** | Runs **Admin: Migrate GitHub Domains** for the account. Leave the GitHub email blank to use the account's email. | How many records were imported and skipped, and the subdomains now on the account. |
 | **Send Password Reset** | Emails a password reset link to the account's address. It expires in 1 hour. | That a reset link was sent. |
 | **Show Subdomains** | Lists the account's subdomains and open requests. | The list. |
+| **Account Info** | Privately shows the account's join and last-active dates, email verification, two-factor and passkey status, sign-in providers, linked Discord, NS status and subdomain count. | Nothing. It is a lookup for staff. |
+| **Enable NS Records** / **Disable NS Records** | Turns NS records on or off for the account, the same unlock a £2 donation gives. Turning it off does not remove NS records already in place. | That NS records were enabled or turned off. |
+| **Resend Verification** | Emails a new verification link (valid 24 hours). Greyed out once the address is verified. | That a verification email was sent. |
+| **Sign Out Everywhere** | Ends every signed-in session on the account, for example after a suspected compromise. | That the account was signed out of every browser. |
+| **Log in as User** | Asks the ticket opener to approve a staff login. See [Logging in as the user](#logging-in-as-the-user). | The approval request. |
 
-Every button except **Bind to Account** needs a bound account. Binding, password resets and subdomain assignments are written to the audit log, as is the migration.
+Every button except **Bind to Account** needs a bound account. Binding, password resets, subdomain assignments, NS changes, verification emails, sign-outs and every step of a login are written to the audit log, as is the migration.
+
+#### Logging in as the user
+
+**Log in as User** works only for standard user accounts, in an open ticket, when the person who opened the ticket has linked their Discord to the bound account. That stops a ticket bound to someone else's account from handing out a login to it.
+
+1. Staff press **Log in as User**. The bot posts a request in the ticket, mentioning the opener, with **Approve Login** and **Deny**. Only the opener can answer, and the request expires after 10 minutes. Asking again replaces an unanswered request.
+2. When the opener approves, the staff member who asked gets a private **Open Login Session** link button on their panel (or presses **Refresh** if the panel is older than 15 minutes). Each link works once, only for that staff member, and drawing the panel again makes a new one.
+3. The staff member must already be signed in to the website as themselves. The link starts a view-as session, the same as an admin's **View as User**: the red banner shows who started it, security settings stay locked, and every change is audit-logged. Signed out, the link sends them to the sign-in page first.
+4. The session ends 30 minutes after approval at the latest. The opener or any staff member can end it sooner with **End Login Session** in the ticket, and **Stop Viewing as User** on the website returns the staff member to their own account.
 
 `/tickets` lists your tickets, or every open ticket for staff. On the website, users see their tickets under **Support Tickets** (`/tickets`) and staff see every ticket with answers and transcripts under **Discord Tickets** (`/admin-tickets`). Tickets are deleted with the account that opened them.
 
