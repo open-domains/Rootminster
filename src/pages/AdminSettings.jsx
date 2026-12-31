@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import {
   Loader2, Save, Bell, MessageCircle, WrenchIcon, Megaphone, ExternalLink,
   Globe2, RefreshCw, Plus, LockKeyhole, ShieldCheck, Lock,
-  Trash2, AlertTriangle, UserCheck, Database, CheckCircle2, XCircle,
+  Trash2, AlertTriangle, UserCheck, Database, CheckCircle2, XCircle, CalendarClock,
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -20,6 +20,7 @@ import TermsManager from '@/components/TermsManager';
 import RequestClosureScheduler from '@/components/RequestClosureScheduler';
 import { resolveRequestGate } from '../../shared/request-gate';
 import StatusBadge from '@/components/StatusBadge';
+import { DomainExpiryBadge, formatExpiryDate } from '@/components/DomainExpiryBadge';
 import { isPublicSuffix } from '@/lib/psl-check';
 import { format } from 'date-fns';
 
@@ -218,6 +219,21 @@ export default function AdminSettings() {
       toast.error(err?.response?.data?.error || 'Sync failed');
     } finally {
       setSyncingId(null);
+    }
+  };
+
+  const checkExpiry = async (domain) => {
+    setSaving((state) => ({ ...state, [`expiry-${domain.id}`]: true }));
+    try {
+      const res = await rootminster.functions.invoke('refreshDomainExpiry', { domain_id: domain.id });
+      const result = res.data?.results?.[0];
+      if (result?.error) toast.error(`Couldn't check ${domain.name}: ${result.error}`);
+      else toast.success(`${domain.name} expires ${formatExpiryDate(result?.expires_at)}`);
+      await load();
+    } catch (error) {
+      toast.error(error?.response?.data?.error || error.message || 'Failed to check the expiry date');
+    } finally {
+      setSaving((state) => ({ ...state, [`expiry-${domain.id}`]: false }));
     }
   };
 
@@ -576,6 +592,39 @@ export default function AdminSettings() {
                             ? <Loader2 size={14} className="animate-spin" />
                             : <Switch checked={!!domain.allow_new_requests} onCheckedChange={(value) => toggleDomainRequests(domain, value)} />}
                         </div>
+                      </div>
+
+                      {/* Registration expiry */}
+                      <div className="flex items-center justify-between gap-4 border-t border-border pt-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <CalendarClock size={13} className="text-muted-foreground" />
+                            <p className="text-sm font-medium text-foreground">Registration Expiry</p>
+                          </div>
+                          {domain.registrar_expires_at ? (
+                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                              <span className="text-xs text-foreground">{formatExpiryDate(domain.registrar_expires_at)}</span>
+                              <DomainExpiryBadge expiresAt={domain.registrar_expires_at} />
+                            </div>
+                          ) : (
+                            <p className="mt-1 text-xs text-muted-foreground">Not checked yet.</p>
+                          )}
+                          {domain.expiry_error && (
+                            <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">Last check failed: {domain.expiry_error}</p>
+                          )}
+                          {domain.expiry_checked_at && (
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">From the registry&apos;s RDAP record, checked {format(new Date(domain.expiry_checked_at), 'MMM d, HH:mm')}</p>
+                          )}
+                        </div>
+                        <Button
+                          size="sm" variant="outline"
+                          onClick={() => checkExpiry(domain)}
+                          disabled={saving[`expiry-${domain.id}`]}
+                          className="gap-2 shrink-0"
+                        >
+                          {saving[`expiry-${domain.id}`] ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+                          Check Now
+                        </Button>
                       </div>
 
                       {/* DNS record limit */}

@@ -587,6 +587,16 @@
     }
   },
   "adminDashboard": {
+    "expiryTitle": "Domain Expiry",
+    "expirySubtitle": "Time left on each main domain's registration, from the registry.",
+    "expiryCheckAll": "Check Now",
+    "expiryCheckDone": "Expiry dates updated",
+    "expiryCheckFailed": "Couldn't check: {{domains}}",
+    "expiryCheckError": "Failed to check expiry dates",
+    "expiryNoDomains": "No main domains yet",
+    "expiresOn": "Expires {{date}}",
+    "expiryNotChecked": "Not checked yet",
+    "expiryUnknown": "Couldn't get the expiry date from the registry",
     "eyebrow": "Operations",
     "titleAdmin": "Admin Overview",
     "titleStaff": "Staff Overview",
