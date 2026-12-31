@@ -12,7 +12,7 @@ const FUNCTION_NAMES = new Set([
   'getShowcase', 'getThreatIntelSummary', 'getTurnstileSiteKey', 'githubMigrate',
   'githubMigrateVerify', 'instantApprovalRecheck', 'manageDnsRecord', 'manageInstantApproval', 'manageProtectedBrands', 'manageShowcase', 'observerScanAll', 'postComment', 'publicApi',
   'getRequestConversation',
-  'rdapLookup', 'rejectRequest', 'repairMissingCfRecords', 'reviewHeldDnsChange', 'reviewShowcase', 'scheduledSync',
+  'rdapLookup', 'refreshDomainExpiry', 'rejectRequest', 'repairMissingCfRecords', 'reviewHeldDnsChange', 'reviewShowcase', 'scheduledSync',
   'sendDiscordNotification', 'stripeWebhook', 'submitAbuseReport', 'submitRequest',
   'syncCloudflare', 'twoFactorAuth', 'updateAbuseReport', 'updateDnsRecord', 'verifyDnsRecords',
   'weeklyStatsDiscord',

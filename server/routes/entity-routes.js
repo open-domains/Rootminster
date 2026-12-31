@@ -69,8 +69,8 @@ function redact(user, entity, record, hostingAddresses = null) {
     // Domain providers can see stats for their own assigned domain; strip sensitive infra fields only
     const isDomainProvider = user?.role === 'domain_provider' && (record.provider_user_id === user?.id || record.provider_user_email === user?.email);
     const sensitiveFields = isDomainProvider
-      ? ['zone_id', 'nameservers', 'reserved_names', 'notes', 'created_by']
-      : ['zone_id', 'nameservers', 'reserved_names', 'notes', 'last_synced', 'record_count', 'max_dns_records', 'created_by'];
+      ? ['zone_id', 'nameservers', 'reserved_names', 'notes', 'created_by', 'expiry_error']
+      : ['zone_id', 'nameservers', 'reserved_names', 'notes', 'last_synced', 'record_count', 'max_dns_records', 'created_by', 'registrar_expires_at', 'expiry_checked_at', 'expiry_error'];
     for (const key of sensitiveFields) delete copy[key];
   }
   if (hidesStaffFields(user, entity)) {

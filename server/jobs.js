@@ -15,6 +15,7 @@ import { scanLiveSubdomains } from './lib/threat-intel-scan.js';
 import { refreshShowcaseHealth } from './lib/showcase-health.js';
 import { createDiscordApi, createDiscordTickets } from './lib/discord-tickets.js';
 import { refreshAllDomainCapacity } from './lib/zone-record-limit.js';
+import { refreshAllDomainExpiry } from './lib/domain-expiry.js';
 import { syncWildcards } from './lib/hosting-dns.js';
 
 const systemActor = { id: null, email: 'system@rootminster.local', role: 'admin', full_name: 'Rootminster Jobs' };
@@ -103,6 +104,16 @@ cron.schedule('25 * * * *', () => withAdvisoryLock('rootminster:domainRecordCapa
     if (changed.length) console.log('[jobs] domain record capacity', changed);
   } catch (error) {
     console.error('[jobs] domain record capacity failed', error);
+  }
+}), { timezone: 'UTC' });
+// Main domain registration expiry: refresh the dates shown on Admin Overview and Admin Settings.
+cron.schedule('5 6 * * *', () => withAdvisoryLock('rootminster:domainExpiry', async () => {
+  try {
+    const results = await refreshAllDomainExpiry();
+    const notable = results.filter((result) => result.changed || result.error);
+    if (notable.length) console.log('[jobs] domain expiry', notable);
+  } catch (error) {
+    console.error('[jobs] domain expiry failed', error);
   }
 }), { timezone: 'UTC' });
 // Delete closed Discord ticket channels after the configured delay. The transcript stays.
